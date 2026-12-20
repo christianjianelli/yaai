@@ -128,6 +128,33 @@ CLASS ycl_aai_rest_handler IMPLEMENTATION.
 
     ENDIF.
 
+    " Authorization check for the MCP tools
+    """""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""
+    IF to_upper( lt_path_info[ 1 ] ) CP '*_MCP'.
+
+      " 01 - Create, 02 - Change (including delete, activate and release), 03 - Display
+      " The activation of single objects is called with GET, but it is a change
+      DATA(l_activity) = COND activ_auth( WHEN l_method = 'POST' THEN '01'
+                                          WHEN l_method = 'GET' AND NOT to_upper( l_path_info ) CP '*/ACTIVATE*' THEN '03'
+                                          ELSE '02' ).
+
+      AUTHORITY-CHECK OBJECT 'YAAI_MCP'
+        ID 'ACTVT' FIELD l_activity.
+
+      IF sy-subrc <> 0.
+
+        server->response->set_status(
+          EXPORTING
+            code   = 403
+            reason = |No authorization for the ABAP MCP tools (object YAAI_MCP, activity { l_activity })|
+        ).
+
+        RETURN.
+
+      ENDIF.
+
+    ENDIF.
+
     " Call Handler
     """""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""
     TRY.

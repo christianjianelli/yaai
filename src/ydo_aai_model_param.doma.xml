@@ -8,8 +8,7 @@
     <DATATYPE>CHAR</DATATYPE>
     <LENG>000015</LENG>
     <OUTPUTLEN>000015</OUTPUTLEN>
-    <LOWERCASE>X</LOWERCASE>
-    <DDTEXT>LLM Model</DDTEXT>
+    <DDTEXT>LLM Model Parameter</DDTEXT>
    </DD01V>
   </asx:values>
  </asx:abap>
