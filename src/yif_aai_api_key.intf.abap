@@ -16,6 +16,7 @@ INTERFACE yif_aai_api_key
   METHODS delete
     IMPORTING
               i_id             TYPE csequence
+              i_username       TYPE xubname OPTIONAL
     RETURNING VALUE(r_deleted) TYPE abap_bool.
 
   METHODS encode

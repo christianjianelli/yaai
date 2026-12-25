@@ -637,6 +637,7 @@ CLASS ycl_aai_util IMPLEMENTATION.
       WHEN cl_abap_typedescr=>typekind_string OR
            cl_abap_typedescr=>typekind_char OR
            cl_abap_typedescr=>typekind_date OR
+           cl_abap_typedescr=>typekind_time OR
            cl_abap_typedescr=>typekind_csequence OR
            cl_abap_typedescr=>typekind_clike.
 

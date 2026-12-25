@@ -47,9 +47,11 @@ CLASS ycl_aai_api_key IMPLEMENTATION.
 
     IF sy-subrc <> 0.
 
+      "No key assigned to the user: use the shared key (blank username), if it exists
       SELECT SINGLE api_key
         FROM yaai_api_key
         WHERE id = @i_id
+          AND username = @space
         INTO @l_api_key.
 
     ENDIF.
@@ -86,7 +88,10 @@ CLASS ycl_aai_api_key IMPLEMENTATION.
 
     r_deleted = abap_false.
 
-    DELETE FROM yaai_api_key WHERE id = i_id.
+    "Without a username, only the shared key (blank username) is deleted
+    DELETE FROM yaai_api_key
+      WHERE id = @i_id
+        AND username = @i_username.
 
     IF sy-subrc = 0.
       r_deleted = abap_true.

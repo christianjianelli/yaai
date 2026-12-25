@@ -1331,9 +1331,9 @@ CLASS ycl_aai_openai IMPLEMENTATION.
         me->_o_connection->set_body( l_json ).
 
 *       Uncomment these lines to write the JSON in a file on the server for analysis of its content and structure.
-        IF me->_o_persistence IS BOUND.
-          NEW ycl_aai_log( i_chat_id = me->_o_persistence->m_id )->write_json_on_log_file( l_json ).
-        ENDIF.
+*        IF me->_o_persistence IS BOUND.
+*          NEW ycl_aai_log( i_chat_id = me->_o_persistence->m_id )->write_json_on_log_file( l_json ).
+*        ENDIF.
 
         FREE l_json.
 

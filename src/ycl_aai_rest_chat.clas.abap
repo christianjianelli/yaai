@@ -210,12 +210,14 @@ CLASS ycl_aai_rest_chat IMPLEMENTATION.
 
       IF sy-subrc <> 0.
 
-        "Not Found
+        "Chat not found or it belongs to another user
         i_o_response->set_status(
           EXPORTING
             code = 401
             reason = 'Unauthorized'
         ).
+
+        RETURN.
 
       ENDIF.
 

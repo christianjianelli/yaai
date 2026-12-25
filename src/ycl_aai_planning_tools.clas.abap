@@ -121,7 +121,7 @@ CLASS ycl_aai_planning_tools IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    IF r_response IS NOT INITIAL.
+    IF r_response IS INITIAL.
       r_response = |No plan found.|.
       RETURN.
     ENDIF.
@@ -165,7 +165,7 @@ CLASS ycl_aai_planning_tools IMPLEMENTATION.
     ENDIF.
 
     IF l_updated = abap_true.
-      r_response = r_response = 'Plan updated successfully!'.
+      r_response = 'Plan updated successfully!'.
     ELSE.
       r_response = 'An unexpected error occurred'.
     ENDIF.
@@ -206,7 +206,7 @@ CLASS ycl_aai_planning_tools IMPLEMENTATION.
         WHERE id = @me->_o_agent->m_agent_id
           AND chat_id = @me->_o_agent->m_chat_id.
 
-      r_response = r_response = 'Plan deleted successfully!'.
+      r_response = 'Plan deleted successfully!'.
 
     ELSE.
       r_response = 'An unexpected error occurred'.
