@@ -9,6 +9,15 @@ Legend
 - : removed
 
 
+2026-12-25
+-------------------
+* Bugfix: REST chat returned the content of other users' chats with status 401
+* Bugfix: API key of another user could be used when the user had no key assigned
+! API key delete method: only the key of the given user, or the shared key, is deleted
+* Bugfix: OpenAI requests were written to a file on the application server
+* Bugfix: get_plan tool always returned "No plan found."
+
+
 2026-08-01 (Version 1.2.2)
 -------------------
 + Images support added to OpenAI Responses API
