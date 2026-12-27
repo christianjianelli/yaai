@@ -22,6 +22,9 @@ INTERFACE yif_aai_conn
         m_suppress_content_type TYPE abap_bool READ-ONLY,
         m_ssl_id                TYPE ssfapplssl READ-ONLY.
 
+  "Response timeout in seconds. 0 = timeout of the SAP instance, -1 = no timeout
+  DATA m_timeout TYPE i READ-ONLY.
+
   "HTTP status code of the last response
   DATA m_http_status TYPE i READ-ONLY.
 
@@ -67,6 +70,11 @@ INTERFACE yif_aai_conn
     set_ssl_id
       IMPORTING
         i_ssl_id TYPE ssfapplssl.
+
+  METHODS
+    set_timeout
+      IMPORTING
+        i_timeout TYPE i.
 
   METHODS
     suppress_content_type

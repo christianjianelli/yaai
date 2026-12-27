@@ -26,6 +26,20 @@ CLASS ycl_aai_api_key_env IMPLEMENTATION.
     MESSAGE 'Not available' TYPE 'S'.
   ENDMETHOD.
 
+  METHOD yif_aai_api_key~encode.
+
+    "Environment variables are not encoded
+    r_encoded_api_key = i_api_key.
+
+  ENDMETHOD.
+
+  METHOD yif_aai_api_key~decode.
+
+    "Environment variables are not encoded
+    r_decoded_api_key = i_encoded_api_key.
+
+  ENDMETHOD.
+
   METHOD yif_aai_api_key~read.
 
     cl_gui_frontend_services=>environment_get_variable(
@@ -47,3 +61,4 @@ CLASS ycl_aai_api_key_env IMPLEMENTATION.
   ENDMETHOD.
 
 ENDCLASS.
+

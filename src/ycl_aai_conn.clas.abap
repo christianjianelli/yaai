@@ -16,6 +16,7 @@ CLASS ycl_aai_conn DEFINITION
     ALIASES m_api FOR yif_aai_conn~m_api.
     ALIASES m_base_url FOR yif_aai_conn~m_base_url.
     ALIASES m_ssl_id FOR yif_aai_conn~m_ssl_id.
+    ALIASES m_timeout FOR yif_aai_conn~m_timeout.
 
     ALIASES create_connection FOR yif_aai_conn~create_connection.
     ALIASES set_body FOR yif_aai_conn~set_body.
@@ -24,6 +25,7 @@ CLASS ycl_aai_conn DEFINITION
     ALIASES set_api_key FOR yif_aai_conn~set_api_key.
     ALIASES set_base_url FOR yif_aai_conn~set_base_url.
     ALIASES set_ssl_id FOR yif_aai_conn~set_ssl_id.
+    ALIASES set_timeout FOR yif_aai_conn~set_timeout.
     ALIASES get_error_text FOR yif_aai_conn~get_error_text.
     ALIASES get_http_client FOR yif_aai_conn~get_http_client.
     ALIASES fetch_oauth_token FOR yif_aai_conn~fetch_oauth_token.
@@ -56,6 +58,10 @@ CLASS ycl_aai_conn DEFINITION
                 i_reason            TYPE string
       RETURNING VALUE(r_error_text) TYPE string.
 
+    METHODS _load_timeout.
+
+    METHODS _handle_communication_error.
+
 ENDCLASS.
 
 
@@ -76,6 +82,8 @@ CLASS YCL_AAI_CONN IMPLEMENTATION.
     IF i_api IS INITIAL.
       RETURN.
     ENDIF.
+
+    me->_load_timeout( ).
 
     SELECT SINGLE base_url
       FROM yaai_api
@@ -342,8 +350,8 @@ CLASS YCL_AAI_CONN IMPLEMENTATION.
     RAISE EVENT on_request_send.
 
     me->_o_http_client->send(
-*      EXPORTING
-*        timeout                    = co_timeout_default " Timeout of Answer Waiting Time
+      EXPORTING
+        timeout                    = me->m_timeout      " Timeout of Answer Waiting Time
       EXCEPTIONS
         http_communication_failure = 1                  " Communication Error
         http_invalid_state         = 2                  " Invalid state
@@ -354,14 +362,9 @@ CLASS YCL_AAI_CONN IMPLEMENTATION.
 
     IF sy-subrc <> 0.
 
-      me->_log( i_s_msg = VALUE #( number = '002' ) ).
-*                i_log_system_message = abap_true ).
-
       e_failed = abap_true.
 
-      RAISE EVENT on_connection_error
-        EXPORTING
-          msgno = '002'.
+      me->_handle_communication_error( ).
 
       RETURN.
 
@@ -403,14 +406,9 @@ CLASS YCL_AAI_CONN IMPLEMENTATION.
 
     ELSE.
 
-      me->_log( i_s_msg = VALUE #( number = '002' ) ).
-*                i_log_system_message = abap_true ).
-
-      RAISE EVENT on_connection_error
-        EXPORTING
-          msgno = '002'.
-
       e_failed = abap_true.
+
+      me->_handle_communication_error( ).
 
       RETURN.
 
@@ -544,7 +542,7 @@ CLASS YCL_AAI_CONN IMPLEMENTATION.
 
     CLEAR e_error_text.
 
-    "HTTP error returned by the API
+    "Communication error or HTTP error returned by the API
     IF me->_error_text IS NOT INITIAL.
       e_error_text = me->_error_text.
       RETURN.
@@ -652,6 +650,13 @@ CLASS YCL_AAI_CONN IMPLEMENTATION.
   ENDMETHOD.
 
 
+  METHOD yif_aai_conn~set_timeout.
+
+    me->m_timeout = i_timeout.
+
+  ENDMETHOD.
+
+
   METHOD yif_aai_conn~suppress_content_type.
 
     me->yif_aai_conn~m_suppress_content_type = i_suppress_content_type.
@@ -720,4 +725,61 @@ CLASS YCL_AAI_CONN IMPLEMENTATION.
     ENDLOOP.
 
   ENDMETHOD.
+
+
+  METHOD _load_timeout.
+
+    DATA l_name TYPE tvarvc-name.
+
+    "Optional parameter, e.g. YAAI_OPENAI_TIMEOUT
+    l_name = |YAAI_{ me->m_api }_TIMEOUT|.
+
+    SELECT SINGLE low FROM tvarvc
+      WHERE name = @l_name
+        AND type = 'P'
+        AND numb = '0000'
+       INTO @DATA(l_timeout).
+
+    IF sy-subrc <> 0.
+      RETURN.
+    ENDIF.
+
+    TRY.
+        me->m_timeout = l_timeout.
+      CATCH cx_sy_conversion_error.
+        "Invalid value: use the timeout of the SAP instance
+        me->m_timeout = if_http_client=>co_timeout_default.
+    ENDTRY.
+
+  ENDMETHOD.
+
+
+  METHOD _handle_communication_error.
+
+    "Read the cause (e.g. timeout, SSL error, unknown host) before closing the client
+    me->_o_http_client->get_last_error(
+      IMPORTING
+        message = DATA(l_message)
+    ).
+
+    MESSAGE e002(yaai) INTO me->_error_text.
+
+    IF l_message IS NOT INITIAL.
+      me->_error_text = |{ me->_error_text } { l_message }|.
+    ENDIF.
+
+    me->_o_http_client->close(
+      EXCEPTIONS
+        http_invalid_state = 0
+        OTHERS             = 0
+    ).
+
+    me->_log( i_s_msg = VALUE #( number = '002' ) ).
+
+    RAISE EVENT on_connection_error
+      EXPORTING
+        msgno = '002'.
+
+  ENDMETHOD.
 ENDCLASS.
+
