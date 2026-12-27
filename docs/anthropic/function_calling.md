@@ -77,7 +77,7 @@ CLASS lcl_app IMPLEMENTATION.
     "This example assumes that the API base URL and the API Key are properly configured
     DATA(o_aai_conn) = NEW ycl_aai_conn( yif_aai_const=>c_anthropic ).
 
-    lo_aai_conn->yif_aai_conn~set_api_key(
+    o_aai_conn->yif_aai_conn~set_api_key(
       EXPORTING
         i_o_api_key = NEW ycl_aai_api_key_env( )
     ).

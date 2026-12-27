@@ -57,6 +57,20 @@ API keys are managed via the `ycl_aai_api_keys` class and are set automatically 
 lo_conn->set_api_key( 'your-api-key' ).
 ```
 
+### Timeout
+
+By default, the timeout of the SAP instance applies to the API calls (option `PROCTIMEOUT` or `TIMEOUT` of the profile parameter `icm/server_port_<n>`). Reasoning models, long answers and local models can need more time. Set the timeout in seconds using the method `set_timeout`:
+
+```abap
+lo_conn->set_timeout( 300 ).
+```
+
+The value `0` uses the timeout of the SAP instance and `-1` deactivates the timeout.
+
+You can also set the timeout per API with a parameter in the table `TVARVC`, e.g. `YAAI_OPENAI_TIMEOUT` (see [Configuration Parameters](config.md)). It is used by all connections created with the API name, including asynchronous chats and autonomous agents. The method `set_timeout` overrides it.
+
+If the call fails, the method `get_error_text` returns the cause of the communication error.
+
 ### SSL Setup
 
 To enable secure HTTPS connections to external APIs, you must import the relevant SSL certificates into your SAP system. This ensures that your ABAP system can establish trusted connections with services such as OpenAI or Google.

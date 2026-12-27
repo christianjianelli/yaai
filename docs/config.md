@@ -34,6 +34,17 @@ When creating a connection to a custom API, specify the API name as a parameter.
 DATA(lo_conn) = NEW ycl_aai_conn( i_api = 'MYAPI' ).
 ```
 
+### Timeout Parameters
+
+Optionally, create a parameter in TVARVC (type `P`) to define how many seconds to wait for the response of an API, using the naming pattern `YAAI_{API_NAME}_TIMEOUT`. For example:
+
+| NAME                     | VALUE |
+|--------------------------|-------|
+| YAAI_OPENAI_TIMEOUT      | 300   |
+| YAAI_OLLAMA_TIMEOUT      | 600   |
+
+Without this parameter, the timeout of the SAP instance applies. The parameter is also used when the base URL comes from the table `YAAI_API`. See [Connection object](connection.md) for more information.
+
 ## SSL Setup
 
 To enable secure HTTPS connections to external APIs, you must import the relevant SSL certificates into your SAP system. This ensures that your ABAP system can establish trusted connections with services such as OpenAI or Google.

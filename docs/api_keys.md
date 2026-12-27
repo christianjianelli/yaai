@@ -46,6 +46,10 @@ DATA(lo_key) = NEW ycl_aai_api_key_env( ).
 DATA(l_api_key) = lo_key->read( i_id = 'OPENAI_API_KEY' ).
 ```
 
+When you read the key yourself, as in the example above, the environment variable can have any name. If you pass only the object to the connection (`i_o_api_key`), the connection reads the key using the API name, so the environment variable must have the same name as the API (e.g. `OPENAI`).
+
+**Note:** This class reads the environment variable through the SAP GUI. It cannot be used without it, for example in asynchronous chats or background jobs.
+
 ### Using a custom API Key Management class
 
 You can create your own API key management solution by implementing the methods defined in the `yif_aai_api_key` interface.
@@ -70,7 +74,8 @@ You can implement your own version of the `yif_aai_api_key` interface. After cre
 "Instantiate your custom API key management class, for example a class named 'ycl_aai_my_custom_api_key', and pass it to the connection object as follows:
 DATA(lo_key) = NEW ycl_aai_my_custom_api_key( ).
 
-DATA(lo_connection) = NEW ycl_aai_conn( ).
+"The API name is required: the connection uses it to read the API key
+DATA(lo_connection) = NEW ycl_aai_conn( i_api = yif_aai_const=>c_openai ).
 
 lo_connection->set_api_key( i_o_api_key = lo_key ).
 ```

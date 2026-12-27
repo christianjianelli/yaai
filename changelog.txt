@@ -16,6 +16,10 @@ Legend
 * Bugfix: Ollama generate method did not raise the event on_message_failed
 ! HTTP errors (status 400 and above) are now reported as failed, with the error message of the API
 + HTTP status code of the last response added to the connection interface
++ Timeout of the API calls can be set with the method set_timeout or the TVARVC parameter YAAI_{API_NAME}_TIMEOUT
+! Communication errors now include the cause (e.g. timeout, SSL error)
+* Bugfix: HTTP connection was not closed after a communication error
+* Bugfix: methods encode and decode were not implemented in the class ycl_aai_api_key_env
 
 
 2026-12-25
