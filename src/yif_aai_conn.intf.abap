@@ -6,6 +6,9 @@ INTERFACE yif_aai_conn
            value TYPE string,
          END OF ty_http_header_s.
 
+  "Marks a Base64 encoded client secret in the table YAAI_OAUTH. Without it, the secret is plain text
+  CONSTANTS mc_oauth_secret_prefix TYPE string VALUE 'base64:' ##NO_TEXT.
+
   DATA: mo_log     TYPE REF TO ycl_aai_log READ-ONLY,
         mo_api_key TYPE REF TO yif_aai_api_key READ-ONLY.
 

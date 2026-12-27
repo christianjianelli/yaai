@@ -55,12 +55,18 @@ CLASS ycl_aai_conn DEFINITION
 
     METHODS _get_http_error_text
       IMPORTING
+                i_status            TYPE i
                 i_reason            TYPE string
+                i_response          TYPE string
       RETURNING VALUE(r_error_text) TYPE string.
 
     METHODS _load_timeout.
 
     METHODS _handle_communication_error.
+
+    METHODS _raise_oauth_error
+      IMPORTING
+        i_cause TYPE string.
 
 ENDCLASS.
 
@@ -391,7 +397,9 @@ CLASS YCL_AAI_CONN IMPLEMENTATION.
       "The API returned an error. The caller gets the text with the method get_error_text
       IF me->yif_aai_conn~m_http_status >= 400.
         e_failed = abap_true.
-        me->_error_text = me->_get_http_error_text( l_reason ).
+        me->_error_text = me->_get_http_error_text( i_status   = me->yif_aai_conn~m_http_status
+                                                    i_reason   = l_reason
+                                                    i_response = me->_response ).
       ENDIF.
 
       RAISE EVENT on_response_received.
@@ -419,6 +427,9 @@ CLASS YCL_AAI_CONN IMPLEMENTATION.
 
   METHOD yif_aai_conn~fetch_oauth_token.
 
+    DATA: l_cause         TYPE string,
+          l_client_secret TYPE string.
+
     CLEAR r_token.
 
     SELECT SINGLE id, base_url, client_id, client_secret
@@ -426,13 +437,25 @@ CLASS YCL_AAI_CONN IMPLEMENTATION.
       WHERE id = @me->m_api
       INTO @DATA(ls_oauth).
 
+    "OAuth is optional: without an entry there is nothing to do
     IF sy-subrc <> 0.
       RETURN.
     ENDIF.
 
+    l_client_secret = ls_oauth-client_secret.
+
+    "Without the prefix, the client secret is plain text
+    IF find( val = l_client_secret sub = yif_aai_conn~mc_oauth_secret_prefix ) = 0.
+
+      l_client_secret = NEW ycl_aai_api_key( )->decode(
+        substring_after( val = l_client_secret
+                         sub = yif_aai_conn~mc_oauth_secret_prefix ) ).
+
+    ENDIF.
+
     DATA(l_url) = |{ ls_oauth-base_url }/oauth/token|.
 
-    DATA(l_credentials) = |{ ls_oauth-client_id }:{ ls_oauth-client_secret }|.
+    DATA(l_credentials) = |{ ls_oauth-client_id }:{ l_client_secret }|.
 
     DATA(l_encoded) = cl_http_utility=>encode_base64( unencoded = l_credentials ).
 
@@ -457,7 +480,13 @@ CLASS YCL_AAI_CONN IMPLEMENTATION.
     ).
 
     IF sy-subrc <> 0.
+
+      MESSAGE e001(yaai) INTO l_cause.
+
+      me->_raise_oauth_error( l_cause ).
+
       RETURN.
+
     ENDIF.
 
     lo_http->request->set_method( if_http_request=>co_request_method_post ).
@@ -477,48 +506,90 @@ CLASS YCL_AAI_CONN IMPLEMENTATION.
     ).
 
     lo_http->send(
-      EXCEPTIONS
-        http_communication_failure = 1
-        http_invalid_state         = 2
-        OTHERS                     = 3
-    ).
-
-    IF sy-subrc <> 0.
-      RETURN.
-    ENDIF.
-
-    lo_http->receive(
+      EXPORTING
+        timeout                    = me->m_timeout
       EXCEPTIONS
         http_communication_failure = 1
         http_invalid_state         = 2
         http_processing_failed     = 3
-        OTHERS                     = 4
+        http_invalid_timeout       = 4
+        OTHERS                     = 5
     ).
 
+    IF sy-subrc = 0.
+
+      lo_http->receive(
+        EXCEPTIONS
+          http_communication_failure = 1
+          http_invalid_state         = 2
+          http_processing_failed     = 3
+          OTHERS                     = 4
+      ).
+
+    ENDIF.
+
+    "Error in the method send or receive
     IF sy-subrc <> 0.
+
+      "Read the cause before closing the client
+      lo_http->get_last_error(
+        IMPORTING
+          message = l_cause
+      ).
+
+      lo_http->close(
+        EXCEPTIONS
+          http_invalid_state = 0
+          OTHERS             = 0
+      ).
+
+      me->_raise_oauth_error( l_cause ).
+
       RETURN.
+
     ENDIF.
 
     DATA(l_response) = lo_http->response->get_cdata( ).
 
-    lo_http->close( ).
+    lo_http->response->get_status(
+      IMPORTING
+        code   = DATA(l_status)
+        reason = DATA(l_reason)
+    ).
+
+    lo_http->close(
+      EXCEPTIONS
+        http_invalid_state = 0
+        OTHERS             = 0
+    ).
+
+    IF l_status >= 400.
+
+      me->_raise_oauth_error( me->_get_http_error_text( i_status   = l_status
+                                                        i_reason   = l_reason
+                                                        i_response = l_response ) ).
+
+      RETURN.
+
+    ENDIF.
 
     "Parse access_token from JSON response by finding the value between quotes
     "Response format: {"access_token":"<token>","token_type":"Bearer",...}
-    DATA: l_search TYPE string,
-          l_pos    TYPE i,
+    DATA: l_pos    TYPE i,
           l_len    TYPE i,
           l_start  TYPE i,
           l_rest   TYPE string,
-          l_end    TYPE i,
-          l_token  TYPE string.
+          l_end    TYPE i.
 
-    l_search = `"access_token":"`.
-
-    FIND l_search IN l_response MATCH OFFSET l_pos MATCH LENGTH l_len.
+    FIND FIRST OCCURRENCE OF REGEX `"access_token"\s*:\s*"` IN l_response MATCH OFFSET l_pos MATCH LENGTH l_len.
 
     IF sy-subrc <> 0.
+
+      "Never include the response in the error, it can contain sensitive data
+      me->_raise_oauth_error( |HTTP { l_status }, no access token in the response| ).
+
       RETURN.
+
     ENDIF.
 
     l_start = l_pos + l_len.
@@ -696,7 +767,7 @@ CLASS YCL_AAI_CONN IMPLEMENTATION.
 
     DATA l_match TYPE string.
 
-    r_error_text = condense( |HTTP { me->yif_aai_conn~m_http_status } { i_reason }| ).
+    r_error_text = condense( |HTTP { i_status } { i_reason }| ).
 
     "The APIs return the error text in different attributes
     LOOP AT VALUE string_table( ( `message` ) ( `error` ) ( `detail` ) ) INTO DATA(l_name).
@@ -704,7 +775,7 @@ CLASS YCL_AAI_CONN IMPLEMENTATION.
       DATA(l_regex) = `"` && l_name && `"\s*:\s*"((?:[^"\\]|\\.)*)"`.
 
       TRY.
-          FIND FIRST OCCURRENCE OF REGEX l_regex IN me->_response SUBMATCHES l_match.
+          FIND FIRST OCCURRENCE OF REGEX l_regex IN i_response SUBMATCHES l_match.
         CATCH cx_sy_regex_too_complex.
           EXIT.
       ENDTRY.
@@ -779,6 +850,24 @@ CLASS YCL_AAI_CONN IMPLEMENTATION.
     RAISE EVENT on_connection_error
       EXPORTING
         msgno = '002'.
+
+  ENDMETHOD.
+
+
+  METHOD _raise_oauth_error.
+
+    DATA l_cause TYPE c LENGTH 150.
+
+    l_cause = i_cause.
+
+    "The process continues without a token. The event tells the client application the cause
+    RAISE EVENT on_connection_error
+      EXPORTING
+        msgno = '021'
+        msgv1 = CONV #( me->m_api )
+        msgv2 = l_cause(50)
+        msgv3 = l_cause+50(50)
+        msgv4 = l_cause+100(50).
 
   ENDMETHOD.
 ENDCLASS.

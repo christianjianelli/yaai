@@ -128,6 +128,18 @@
      <MSGNR>020</MSGNR>
      <TEXT>Connection failed: A network or communication problem has occurred.</TEXT>
     </T100>
+    <T100>
+     <SPRSL>E</SPRSL>
+     <ARBGB>YAAI</ARBGB>
+     <MSGNR>021</MSGNR>
+     <TEXT>OAuth token request for the &amp;1 API failed: &amp;2&amp;3&amp;4</TEXT>
+    </T100>
+    <T100>
+     <SPRSL>E</SPRSL>
+     <ARBGB>YAAI</ARBGB>
+     <MSGNR>022</MSGNR>
+     <TEXT>Enter the client secret to save the OAuth settings of the &amp;1 API.</TEXT>
+    </T100>
    </T100>
   </asx:values>
  </asx:abap>
