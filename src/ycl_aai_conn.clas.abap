@@ -741,20 +741,9 @@ CLASS YCL_AAI_CONN IMPLEMENTATION.
       me->mo_log = NEW #( ).
     ENDIF.
 
-    me->mo_log->add( i_s_msg = i_s_msg ).
-
-*    IF sy-msgid IS NOT INITIAL AND
-*       sy-msgty IS NOT INITIAL AND
-*       sy-msgno IS NOT INITIAL.
-*
-*      me->mo_log->add( VALUE #( id = sy-msgid
-*                                type = sy-msgty
-*                                number = sy-msgno
-*                                message_v1 = sy-msgv1
-*                                message_v2 = sy-msgv2
-*                                message_v3 = sy-msgv3
-*                                message_v4 = sy-msgv4 ) ).
-*    ENDIF.
+    "Kept in memory for get_error_text. Logging is up to the client application (events)
+    me->mo_log->add( i_save  = abap_false
+                     i_s_msg = i_s_msg ).
 
   ENDMETHOD.
 
