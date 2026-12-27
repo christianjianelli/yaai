@@ -838,6 +838,14 @@ CLASS ycl_aai_util IMPLEMENTATION.
 
         IF strlen( <l_word> ) > i_length.
 
+          "Keep the space between the current line and the long word
+          IF strlen( l_line ) + 1 < i_length.
+            l_line = |{ l_line } |.
+          ELSE.
+            APPEND l_line TO e_t_splitted_string.
+            FREE l_line.
+          ENDIF.
+
           WHILE strlen( <l_word> ) >= i_length.
 
             IF sy-index > 1000.
