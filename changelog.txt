@@ -9,6 +9,15 @@ Legend
 - : removed
 
 
+2026-12-27
+-------------------
+* Bugfix: text in API responses could be damaged (unicode and escape sequences such as \n and \\)
+* Bugfix: tool parameters without a description could get the description of the previous parameter
+* Bugfix: Ollama generate method did not raise the event on_message_failed
+! HTTP errors (status 400 and above) are now reported as failed, with the error message of the API
++ HTTP status code of the last response added to the connection interface
+
+
 2026-12-25
 -------------------
 * Bugfix: REST chat returned the content of other users' chats with status 401
