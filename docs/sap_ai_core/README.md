@@ -19,7 +19,7 @@ This quickstart demonstrates how to create a simple LLM application. It shows yo
 **Requirements:** 
 *   You have a [SAP AI Core Deployment](https://help.sap.com/docs/sap-ai-core/generative-ai/create-deployment-for-generative-ai-model?locale=en-US).
 *   Import SAP AI Core API server certificates into SAP trust manager. The [abapGit documentation](https://docs.abapgit.org/user-guide/setup/ssl-setup.html) explains in detail how to do it.
-*   Maintain the OAuth settings in the table YAAI_OAUTH.
+*   Maintain the OAuth settings in the table YAAI_OAUTH. **Note:** the client secret is not stored securely. Restrict the access to this table (see [API Keys](../api_keys.md#oauth-client-secret)).
 
 **Steps:**
 1.  Create an ABAP AI tools Connection instance;

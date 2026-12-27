@@ -54,6 +54,15 @@ When you read the key yourself, as in the example above, the environment variabl
 
 You can create your own API key management solution by implementing the methods defined in the `yif_aai_api_key` interface.
 
+## OAuth Client Secret
+
+OAuth is optional. APIs that require it, such as SAP AI Core, use the client ID and client secret stored in the table `YAAI_OAUTH`. The same disclaimer applies here: ABAP AI tools **do not offer a secure storage solution** for the client secret.
+
+- The client secret is stored in Base64-encoded form (prefix `base64:`) when it is saved in the ABAP AI tools Cockpit. This is **not** secure, because anyone can decode it.
+- A client secret entered directly in the table is plain text. It can be used as it is, the prefix is not required.
+- Restrict the access to the table `YAAI_OAUTH` to the users who maintain the API settings.
+- The Cockpit displays the stored client secret masked: `***` followed by its last 4 characters, or only `***` if it is shorter than 16 characters. Leave the field unchanged to keep the stored value. If you change the client ID or the OAuth URL, you must enter the client secret again.
+
 ## Integration with Connection Object
 
 When you instantiate a `ycl_aai_conn` connection object with an API name, it will automatically attempt to retrieve the API key using `ycl_aai_api_key`. You can also set the API key manually if you use a different storage mechanism.

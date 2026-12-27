@@ -20,6 +20,9 @@ Legend
 ! Communication errors now include the cause (e.g. timeout, SSL error)
 * Bugfix: HTTP connection was not closed after a communication error
 * Bugfix: methods encode and decode were not implemented in the class ycl_aai_api_key_env
+! The event on_connection_error is now raised when the OAuth token request fails
+! OAuth client secret is stored in Base64 (not secure) when saved in the Cockpit. Plain text entries still work
+* Bugfix: REST resource llm_api returned the complete OAuth client secret. Now it is masked
 
 
 2026-12-25
