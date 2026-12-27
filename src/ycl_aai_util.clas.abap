@@ -22,10 +22,17 @@ CLASS ycl_aai_util DEFINITION
              description TYPE string,
            END OF ty_exporting_params_s,
 
+           BEGIN OF ty_escape_s,
+             placeholder TYPE string,
+             json        TYPE string,
+             text        TYPE string,
+           END OF ty_escape_s,
+
            ty_importing_params_tt TYPE STANDARD TABLE OF ty_importing_params_s WITH EMPTY KEY,
            ty_exporting_params_tt TYPE STANDARD TABLE OF ty_exporting_params_s WITH EMPTY KEY,
 
-           ty_splitted_string_tt  TYPE STANDARD TABLE OF string WITH EMPTY KEY.
+           ty_splitted_string_tt  TYPE STANDARD TABLE OF string WITH EMPTY KEY,
+           ty_escape_tt           TYPE STANDARD TABLE OF ty_escape_s WITH EMPTY KEY.
 
     METHODS serialize
       IMPORTING
@@ -125,6 +132,12 @@ CLASS ycl_aai_util DEFINITION
 
   PRIVATE SECTION.
 
+    METHODS _restore_escapes
+      IMPORTING
+        i_t_escapes TYPE ty_escape_tt
+      CHANGING
+        c_data      TYPE data.
+
 ENDCLASS.
 
 
@@ -139,18 +152,36 @@ CLASS ycl_aai_util IMPLEMENTATION.
       l_pretty_name = /ui2/cl_json=>pretty_mode-camel_case.
     ENDIF.
 
+    "The class /ui2/cl_json removes the backslash of the unicode escape sequences,
+    "so they must be replaced before the deserialization
+    DATA(l_json) = me->replace_unicode_escape_seq( i_json ).
+
+    "It also converts literal text like \\n to a line break and \r to the letter r,
+    "so these sequences are protected with placeholders. The escaped backslash must be the first one
+    DATA(lt_escapes) = VALUE ty_escape_tt(
+      ( placeholder = cl_abap_conv_in_ce=>uccp( 'E000' ) json = `\\` text = `\` )
+      ( placeholder = cl_abap_conv_in_ce=>uccp( 'E001' ) json = `\n` text = cl_abap_char_utilities=>newline )
+      ( placeholder = cl_abap_conv_in_ce=>uccp( 'E002' ) json = `\r` text = cl_abap_char_utilities=>cr_lf(1) )
+      ( placeholder = cl_abap_conv_in_ce=>uccp( 'E003' ) json = `\t` text = cl_abap_char_utilities=>horizontal_tab ) ).
+
+    DATA(l_protected) = l_json.
+
+    LOOP AT lt_escapes ASSIGNING FIELD-SYMBOL(<ls_escape>).
+      REPLACE ALL OCCURRENCES OF <ls_escape>-json IN l_protected WITH <ls_escape>-placeholder.
+    ENDLOOP.
+
     /ui2/cl_json=>deserialize(
       EXPORTING
-        json            = i_json           " JSON string
-*      jsonx            =                  " JSON XString
-       pretty_name      = l_pretty_name    " Pretty Print property names
-*      assoc_arrays     =                  " Deserialize associative array as tables with unique keys
-*      assoc_arrays_opt =                  " Optimize rendering of name value maps
-*      name_mappings    =                  " ABAP<->JSON Name Mapping Table
-*      conversion_exits =                  " Use DDIC conversion exits on deserialize of values
+        json        = l_protected
+        pretty_name = l_pretty_name
       CHANGING
-        data             = e_data          " Data to serialize
+        data        = e_data
     ).
+
+    IF l_protected <> l_json.
+      me->_restore_escapes( EXPORTING i_t_escapes = lt_escapes
+                            CHANGING  c_data      = e_data ).
+    ENDIF.
 
   ENDMETHOD.
 
@@ -171,6 +202,8 @@ CLASS ycl_aai_util IMPLEMENTATION.
 
     DATA lt_json_properties TYPE STANDARD TABLE OF ty_properties.
 
+    DATA ls_flddescr TYPE dfies.
+
     DATA: l_json                TYPE string,
           l_escaped_description TYPE string,
           l_required            TYPE string,
@@ -189,6 +222,8 @@ CLASS ycl_aai_util IMPLEMENTATION.
 
     LOOP AT lt_components ASSIGNING FIELD-SYMBOL(<ls_components>).
 
+      CLEAR ls_flddescr.
+
       CASE <ls_components>-type->kind.
 
         WHEN 'E'. " Element
@@ -199,7 +234,7 @@ CLASS ycl_aai_util IMPLEMENTATION.
             EXPORTING
               p_langu      = sy-langu           " Current Language
             RECEIVING
-              p_flddescr   = DATA(ls_flddescr)  " Field Description
+              p_flddescr   = ls_flddescr        " Field Description
             EXCEPTIONS
               not_found    = 0                  " Type could not be found
               no_ddic_type = 0                  " Type is not a dictionary type
@@ -219,14 +254,14 @@ CLASS ycl_aai_util IMPLEMENTATION.
           <ls_json_properties>-required = ls_importing_params-required.
           <ls_json_properties>-json = '"' && <ls_components>-name && '":{"type":"' && me->get_parameter_type( lo_elemdescr ) && '", "description":' && l_json && '}'.
 
-
         WHEN 'S'. " Structure
 
           DATA(lt_ddic_object) = <ls_components>-type->get_ddic_object( ).
 
           LOOP AT lt_ddic_object ASSIGNING FIELD-SYMBOL(<ls_ddic_object>).
 
-            CLEAR l_is_required.
+            CLEAR: l_is_required,
+                   ls_flddescr.
 
             IF <ls_ddic_object>-rollname IS NOT INITIAL.
 
@@ -278,7 +313,8 @@ CLASS ycl_aai_util IMPLEMENTATION.
 
           LOOP AT lt_ddic_object ASSIGNING <ls_ddic_object>.
 
-            CLEAR l_is_required.
+            CLEAR: l_is_required,
+                   ls_flddescr.
 
             IF <ls_ddic_object>-rollname IS NOT INITIAL.
 
@@ -408,7 +444,8 @@ CLASS ycl_aai_util IMPLEMENTATION.
     DATA: lt_methods    TYPE abap_methdescr_tab,
           lt_components TYPE cl_abap_structdescr=>component_table.
 
-    DATA: ls_component TYPE cl_abap_structdescr=>component.
+    DATA: ls_component TYPE cl_abap_structdescr=>component,
+          ls_flddescr  TYPE dfies.
 
     FREE: e_t_importing_params,
           e_t_exporting_params,
@@ -440,6 +477,8 @@ CLASS ycl_aai_util IMPLEMENTATION.
     ENDIF.
 
     LOOP AT <ls_method>-parameters ASSIGNING FIELD-SYMBOL(<ls_parameter>).
+
+      CLEAR ls_flddescr.
 
       IF <ls_parameter>-parm_kind <> i_parameter_kind. " Importing/Exporting parameter
         CONTINUE.
@@ -478,7 +517,7 @@ CLASS ycl_aai_util IMPLEMENTATION.
               EXPORTING
                 p_langu      = sy-langu           " Current Language
               RECEIVING
-                p_flddescr   = DATA(ls_flddescr)  " Field Description
+                p_flddescr   = ls_flddescr        " Field Description
               EXCEPTIONS
                 not_found    = 0                  " Type could not be found
                 no_ddic_type = 0                  " Type is not a dictionary type
@@ -668,49 +707,52 @@ CLASS ycl_aai_util IMPLEMENTATION.
 
   METHOD replace_unicode_escape_seq.
 
-    r_content = i_content.
+    "The content must be a raw JSON (before the deserialization)
 
-    " Unicode escape sequences are not replaced during the JSON deserialization
-    FIND ALL OCCURRENCES OF REGEX '\\u[0-9A-Fa-f]{4}' IN i_content RESULTS DATA(lt_matches).
+    DATA: l_offset    TYPE i,
+          l_character TYPE string.
+
+    CLEAR r_content.
+
+    "Escaped backslashes (\\) are also matched, so that literal text like \\u00e3 is not replaced
+    FIND ALL OCCURRENCES OF REGEX `\\\\|\\u[0-9A-Fa-f]{4}` IN i_content RESULTS DATA(lt_matches).
 
     LOOP AT lt_matches ASSIGNING FIELD-SYMBOL(<ls_match>).
 
-      DATA(l_offset) = <ls_match>-offset + 2.
-      DATA(l_length) = 4.
+      IF <ls_match>-length <> 6.
+        CONTINUE. "Escaped backslash
+      ENDIF.
 
-      DATA(l_hexa) = i_content+l_offset(l_length).
+      DATA(l_hexa) = to_upper( substring( val = i_content off = <ls_match>-offset + 2 len = 4 ) ).
 
-      DATA(l_character) = cl_abap_conv_in_ce=>uccp( to_upper( l_hexa ) ).
+      CASE l_hexa.
+        WHEN '0022'.
+          l_character = `\"`. "These must stay escaped in the JSON
+        WHEN '005C'.
+          l_character = `\\`.
+        WHEN '000A'.
+          l_character = `\n`.
+        WHEN '000D'.
+          l_character = `\r`.
+        WHEN '0009'.
+          l_character = `\t`.
+        WHEN '0020'.
+          l_character = ` `.
+        WHEN OTHERS.
+          IF l_hexa < '0020'.
+            l_character = ` `. "Other control characters
+          ELSE.
+            l_character = cl_abap_conv_in_ce=>uccp( l_hexa ).
+          ENDIF.
+      ENDCASE.
 
-      l_offset = <ls_match>-offset.
-      l_length = <ls_match>-length.
+      r_content = r_content && substring( val = i_content off = l_offset len = <ls_match>-offset - l_offset ) && l_character.
 
-      REPLACE ALL OCCURRENCES OF i_content+l_offset(l_length) IN r_content WITH l_character.
-
-    ENDLOOP.
-
-    FREE lt_matches.
-
-    " Unicode escape sequences should have a escaped backslash like '\\u',
-    " but the JSON deserialization done by the class /ui2/cl_json sometimes removes it.
-    " Here we try to find and replace them.
-    FIND ALL OCCURRENCES OF REGEX 'u[0-9A-Fa-f]{4}' IN i_content RESULTS lt_matches.
-
-    LOOP AT lt_matches ASSIGNING <ls_match>.
-
-      l_offset = <ls_match>-offset + 1.
-      l_length = 4.
-
-      l_hexa = i_content+l_offset(l_length).
-
-      l_character = cl_abap_conv_in_ce=>uccp( to_upper( l_hexa ) ).
-
-      l_offset = <ls_match>-offset.
-      l_length = <ls_match>-length.
-
-      REPLACE ALL OCCURRENCES OF i_content+l_offset(l_length) IN r_content WITH l_character.
+      l_offset = <ls_match>-offset + <ls_match>-length.
 
     ENDLOOP.
+
+    r_content = r_content && substring( val = i_content off = l_offset ).
 
   ENDMETHOD.
 
@@ -917,6 +959,95 @@ CLASS ycl_aai_util IMPLEMENTATION.
 *    LOOP AT lt_components ASSIGNING <ls_component>.
 *      out->write( <ls_component>-name ).
 *    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD _restore_escapes.
+
+    FIELD-SYMBOLS: <lt_table>    TYPE ANY TABLE,
+                   <lt_standard> TYPE STANDARD TABLE,
+                   <l_data>      TYPE any.
+
+    DATA: lr_data     TYPE REF TO data,
+          l_text      TYPE string,
+          l_json_type TYPE /ui2/cl_json=>json.
+
+    DATA(lo_type) = cl_abap_typedescr=>describe_by_data( c_data ).
+
+    CASE lo_type->kind.
+
+      WHEN cl_abap_typedescr=>kind_elem.
+
+        IF lo_type->type_kind <> cl_abap_typedescr=>typekind_string AND
+           lo_type->type_kind <> cl_abap_typedescr=>typekind_char.
+          RETURN.
+        ENDIF.
+
+        "Raw JSON fields must keep the escape sequences
+        DATA(l_is_json) = xsdbool( lo_type->absolute_name =
+          cl_abap_typedescr=>describe_by_data( l_json_type )->absolute_name ).
+
+        l_text = c_data.
+
+        LOOP AT i_t_escapes ASSIGNING FIELD-SYMBOL(<ls_escape>).
+          IF l_is_json = abap_true.
+            REPLACE ALL OCCURRENCES OF <ls_escape>-placeholder IN l_text WITH <ls_escape>-json.
+          ELSE.
+            REPLACE ALL OCCURRENCES OF <ls_escape>-placeholder IN l_text WITH <ls_escape>-text.
+          ENDIF.
+        ENDLOOP.
+
+        c_data = l_text.
+
+      WHEN cl_abap_typedescr=>kind_struct.
+
+        DO.
+          ASSIGN COMPONENT sy-index OF STRUCTURE c_data TO <l_data>.
+          IF sy-subrc <> 0.
+            EXIT.
+          ENDIF.
+          me->_restore_escapes( EXPORTING i_t_escapes = i_t_escapes
+                                CHANGING  c_data      = <l_data> ).
+        ENDDO.
+
+      WHEN cl_abap_typedescr=>kind_table.
+
+        ASSIGN c_data TO <lt_table>.
+
+        DATA(lo_table) = CAST cl_abap_tabledescr( lo_type ).
+
+        IF lo_table->table_kind = cl_abap_tabledescr=>tablekind_std.
+
+          LOOP AT <lt_table> ASSIGNING <l_data>.
+            me->_restore_escapes( EXPORTING i_t_escapes = i_t_escapes
+                                  CHANGING  c_data      = <l_data> ).
+          ENDLOOP.
+
+        ELSE.
+
+          "The key fields of sorted and hashed tables cannot be changed directly
+          DATA(lo_standard) = cl_abap_tabledescr=>create( lo_table->get_table_line_type( ) ).
+          CREATE DATA lr_data TYPE HANDLE lo_standard.
+          ASSIGN lr_data->* TO <lt_standard>.
+          <lt_standard> = <lt_table>.
+          me->_restore_escapes( EXPORTING i_t_escapes = i_t_escapes
+                                CHANGING  c_data      = <lt_standard> ).
+          <lt_table> = <lt_standard>.
+
+        ENDIF.
+
+      WHEN cl_abap_typedescr=>kind_ref.
+
+        IF lo_type->type_kind = cl_abap_typedescr=>typekind_dref.
+          lr_data ?= c_data.
+          IF lr_data IS BOUND.
+            ASSIGN lr_data->* TO <l_data>.
+            me->_restore_escapes( EXPORTING i_t_escapes = i_t_escapes
+                                  CHANGING  c_data      = <l_data> ).
+          ENDIF.
+        ENDIF.
+
+    ENDCASE.
 
   ENDMETHOD.
 

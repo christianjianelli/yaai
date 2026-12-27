@@ -730,8 +730,6 @@ CLASS ycl_aai_ollama IMPLEMENTATION.
 
         ENDIF.
 
-        me->_ollama_chat_response_s-message-content = lo_aai_util->replace_unicode_escape_seq( me->_ollama_chat_response_s-message-content ).
-
         APPEND me->_ollama_chat_response_s-message TO me->_t_chat_messages.
 
         APPEND INITIAL LINE TO me->_t_chat_messages ASSIGNING <ls_msg>.
@@ -821,6 +819,8 @@ CLASS ycl_aai_ollama IMPLEMENTATION.
 
       IF e_failed = abap_true.
 
+        me->_o_connection->get_error_text( IMPORTING e_error_text = e_s_response-error ).
+
         RETURN.
 
       ELSE.
@@ -894,6 +894,10 @@ CLASS ycl_aai_ollama IMPLEMENTATION.
           <l_response> = e_response.
         ENDIF.
 
+        RAISE EVENT on_message_failed
+          EXPORTING
+            error_text = e_response.
+
         RETURN.
 
       ELSE.
@@ -904,8 +908,6 @@ CLASS ycl_aai_ollama IMPLEMENTATION.
           IMPORTING
             e_data = me->_ollama_generate_response_s
         ).
-
-        me->_ollama_generate_response_s-response = lo_aai_util->replace_unicode_escape_seq( me->_ollama_generate_response_s-response ).
 
         e_response = me->_ollama_generate_response_s-response.
 

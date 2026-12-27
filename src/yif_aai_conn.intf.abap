@@ -22,6 +22,9 @@ INTERFACE yif_aai_conn
         m_suppress_content_type TYPE abap_bool READ-ONLY,
         m_ssl_id                TYPE ssfapplssl READ-ONLY.
 
+  "HTTP status code of the last response
+  DATA m_http_status TYPE i READ-ONLY.
+
   EVENTS on_request_send.
   EVENTS on_response_received.
   EVENTS on_connection_error

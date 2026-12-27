@@ -40,9 +40,10 @@ CLASS ycl_aai_conn DEFINITION
 
     DATA: _o_http_client TYPE REF TO if_http_client.
 
-    DATA: _url      TYPE string,
-          _api_key  TYPE string,
-          _response TYPE string.
+    DATA: _url        TYPE string,
+          _api_key    TYPE string,
+          _response   TYPE string,
+          _error_text TYPE string.
 
     METHODS
       _log
@@ -50,6 +51,10 @@ CLASS ycl_aai_conn DEFINITION
           i_s_msg              TYPE bapiret2.
 *          i_log_system_message TYPE abap_bool DEFAULT abap_false.
 
+    METHODS _get_http_error_text
+      IMPORTING
+                i_reason            TYPE string
+      RETURNING VALUE(r_error_text) TYPE string.
 
 ENDCLASS.
 
@@ -164,6 +169,9 @@ CLASS YCL_AAI_CONN IMPLEMENTATION.
   METHOD yif_aai_conn~create_connection.
 
     r_created = abap_false.
+
+    CLEAR: me->_error_text,
+           me->yif_aai_conn~m_http_status.
 
     SELECT SINGLE disabled
       FROM yaai_api
@@ -324,6 +332,9 @@ CLASS YCL_AAI_CONN IMPLEMENTATION.
 
     e_failed = abap_false.
 
+    CLEAR: me->_error_text,
+           me->yif_aai_conn~m_http_status.
+
     IF me->_o_http_client IS NOT BOUND.
       RETURN.
     ENDIF.
@@ -367,6 +378,18 @@ CLASS YCL_AAI_CONN IMPLEMENTATION.
     IF sy-subrc = 0.
 
       me->_response = me->_o_http_client->response->get_cdata( ).
+
+      me->_o_http_client->response->get_status(
+        IMPORTING
+          code   = me->yif_aai_conn~m_http_status
+          reason = DATA(l_reason)
+      ).
+
+      "The API returned an error. The caller gets the text with the method get_error_text
+      IF me->yif_aai_conn~m_http_status >= 400.
+        e_failed = abap_true.
+        me->_error_text = me->_get_http_error_text( l_reason ).
+      ENDIF.
 
       RAISE EVENT on_response_received.
 
@@ -521,6 +544,12 @@ CLASS YCL_AAI_CONN IMPLEMENTATION.
 
     CLEAR e_error_text.
 
+    "HTTP error returned by the API
+    IF me->_error_text IS NOT INITIAL.
+      e_error_text = me->_error_text.
+      RETURN.
+    ENDIF.
+
     LOOP AT me->mo_log->mt_msg ASSIGNING FIELD-SYMBOL(<ls_msg>).
 
       IF <ls_msg>-id IS INITIAL OR <ls_msg>-type <> 'E' OR <ls_msg>-number IS INITIAL.
@@ -650,6 +679,45 @@ CLASS YCL_AAI_CONN IMPLEMENTATION.
 *                                message_v3 = sy-msgv3
 *                                message_v4 = sy-msgv4 ) ).
 *    ENDIF.
+
+  ENDMETHOD.
+
+
+  METHOD _get_http_error_text.
+
+    DATA: BEGIN OF ls_error,
+            text TYPE string,
+          END OF ls_error.
+
+    DATA l_match TYPE string.
+
+    r_error_text = condense( |HTTP { me->yif_aai_conn~m_http_status } { i_reason }| ).
+
+    "The APIs return the error text in different attributes
+    LOOP AT VALUE string_table( ( `message` ) ( `error` ) ( `detail` ) ) INTO DATA(l_name).
+
+      DATA(l_regex) = `"` && l_name && `"\s*:\s*"((?:[^"\\]|\\.)*)"`.
+
+      TRY.
+          FIND FIRST OCCURRENCE OF REGEX l_regex IN me->_response SUBMATCHES l_match.
+        CATCH cx_sy_regex_too_complex.
+          EXIT.
+      ENDTRY.
+
+      IF sy-subrc = 0 AND l_match IS NOT INITIAL.
+
+        DATA(l_json) = `{"text":"` && l_match && `"}`.
+
+        NEW ycl_aai_util( )->deserialize( EXPORTING i_json = l_json
+                                          IMPORTING e_data = ls_error ).
+
+        r_error_text = |{ r_error_text }: { ls_error-text }|.
+
+        RETURN.
+
+      ENDIF.
+
+    ENDLOOP.
 
   ENDMETHOD.
 ENDCLASS.
