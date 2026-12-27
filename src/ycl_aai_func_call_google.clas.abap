@@ -277,13 +277,8 @@ CLASS YCL_AAI_FUNC_CALL_GOOGLE IMPLEMENTATION.
             EXPORTING
               tool_response = r_response.
 
-        CATCH cx_sy_create_object_error
-              cx_sy_dyn_call_illegal_class
-              cx_sy_dyn_call_illegal_method
-              cx_sy_dyn_call_illegal_type
-              cx_sy_dyn_call_param_missing
-              cx_sy_dyn_call_param_not_found
-              cx_sy_ref_is_initial INTO lo_ex_root.
+          "A failing tool must not end the chat: the error is returned to the LLM
+        CATCH cx_root INTO lo_ex_root.
 
           r_response = |An error occurred while calling the function/tool { i_tool_name }. Error description: { lo_ex_root->get_text( ) }|.
 
