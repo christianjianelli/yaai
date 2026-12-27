@@ -29,6 +29,8 @@ Legend
 * Bugfix: load_log did not return the message type and text
 ! Connection and chat classes no longer write errors to the table YAAI_LOG without a chat id. Use the events instead
 * Bugfix: a space could be lost in long error messages in the log of async chats
+* Bugfix: an exception inside a tool caused a short dump. Now the error is returned to the LLM
+! Database changes made by a tool before an exception are no longer rolled back by the short dump
 
 
 2026-12-25
