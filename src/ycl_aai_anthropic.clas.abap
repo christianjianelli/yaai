@@ -637,8 +637,6 @@ CLASS ycl_aai_anthropic IMPLEMENTATION.
 
                   APPEND INITIAL LINE TO me->_t_chat_messages ASSIGNING <ls_msg>.
 
-                  <ls_content_aux>-text = lo_aai_util->replace_unicode_escape_seq( <ls_content_aux>-text ).
-
                   <ls_msg> = VALUE #( role = ls_anthropic_chat_response-role
                                       content = lo_aai_util->serialize( i_data = <ls_content_aux>-text ) ).
 

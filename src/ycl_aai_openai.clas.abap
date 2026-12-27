@@ -993,7 +993,7 @@ CLASS ycl_aai_openai IMPLEMENTATION.
             CONTINUE.
           ENDIF.
 
-          e_response = lo_aai_util->replace_unicode_escape_seq( <ls_choices>-message-content ).
+          e_response = <ls_choices>-message-content.
 
           APPEND INITIAL LINE TO me->_t_messages ASSIGNING <ls_msg>.
 
@@ -1652,8 +1652,6 @@ CLASS ycl_aai_openai IMPLEMENTATION.
             ENDIF.
 
             APPEND INITIAL LINE TO me->_t_messages ASSIGNING <ls_msg>.
-
-            <ls_content>-text = lo_aai_util->replace_unicode_escape_seq( <ls_content>-text ).
 
             <ls_msg> = VALUE #( role = <ls_output>-role
                                 content = <ls_content>-text
