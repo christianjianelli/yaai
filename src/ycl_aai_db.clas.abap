@@ -56,7 +56,7 @@ ENDCLASS.
 
 
 
-CLASS YCL_AAI_DB IMPLEMENTATION.
+CLASS ycl_aai_db IMPLEMENTATION.
 
 
   METHOD constructor.
@@ -178,10 +178,35 @@ CLASS YCL_AAI_DB IMPLEMENTATION.
         WHERE id = @me->m_id.
 
       DELETE FROM yaai_async
-        WHERE chat_id = @me->m_id. "#EC CI_NOFIELD
+        WHERE chat_id = @me->m_id.                      "#EC CI_NOFIELD
 
       DELETE FROM yaai_tools
         WHERE id = @me->m_id.
+
+      DELETE FROM yaai_prompt
+        WHERE id = @me->m_id.
+
+      DELETE FROM yaai_approval
+        WHERE id = @me->m_id.
+
+      DELETE FROM yaai_agent_task
+        WHERE chat_id = @me->m_id.                      "#EC CI_NOFIELD
+
+      SELECT rag_id
+        FROM yaai_agent_plan
+        WHERE chat_id = @me->m_id
+        INTO TABLE @DATA(lt_plan).                      "#EC CI_NOFIELD
+
+      IF sy-subrc = 0.
+
+        LOOP AT lt_plan ASSIGNING FIELD-SYMBOL(<ls_plan>).
+          NEW ycl_aai_rag_db( )->delete( i_id = <ls_plan>-rag_id ).
+        ENDLOOP.
+
+        DELETE FROM yaai_agent_plan
+          WHERE chat_id = @me->m_id.                    "#EC CI_NOFIELD
+
+      ENDIF.
 
     ENDIF.
 
@@ -295,7 +320,7 @@ CLASS YCL_AAI_DB IMPLEMENTATION.
 
     SELECT id, class_name, method_name, proxy_class, description
       FROM yaai_tools
-      WHERE id = @i_id
+      WHERE id = @l_id
       INTO CORRESPONDING FIELDS OF TABLE @e_t_tools.
 
     IF e_t_msg_data IS REQUESTED.
@@ -598,9 +623,9 @@ CLASS YCL_AAI_DB IMPLEMENTATION.
 
     ENDIF.
 
-    IF i_data IS SUPPLIED.
+    DATA(lo_aai_util) = NEW ycl_aai_util( ).
 
-      DATA(lo_aai_util) = NEW ycl_aai_util( ).
+    IF i_data IS SUPPLIED.
 
       ls_msg = VALUE yaai_msg( id = l_id
                                seqno = l_seqno

@@ -107,6 +107,8 @@ CLASS YCL_AAI_LOG IMPLEMENTATION.
         APPEND VALUE #( id = <ls_log>-msgid
                         number = <ls_log>-msgno
                         type = <ls_log>-msgty
+                        message = <ls_log>-message
+                        row = <ls_log>-seqno
                         message_v1 = <ls_log>-msgv1
                         message_v2 = <ls_log>-msgv2
                         message_v3 = <ls_log>-msgv3
@@ -135,8 +137,8 @@ CLASS YCL_AAI_LOG IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    SELECT id, seqno, username, log_date, log_time, expiry_date,
-           msgid, msgno, msgv1, msgv2, msgv3, msgv4
+    SELECT id, seqno, message, username, log_date, log_time, expiry_date,
+           msgid, msgno, msgty, msgv1, msgv2, msgv3, msgv4
       FROM yaai_log
       WHERE id = @me->m_chat_id
       INTO CORRESPONDING FIELDS OF TABLE @me->mt_log.
