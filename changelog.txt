@@ -27,6 +27,7 @@ Legend
 * Bugfix: persist_message caused a short dump when called with a prompt but without data
 * Bugfix: deleting a chat left its prompts, approvals, agent tasks and plan in the database
 * Bugfix: load_log did not return the message type and text
+! Connection and chat classes no longer write errors to the table YAAI_LOG without a chat id. Use the events instead
 
 
 2026-12-25
