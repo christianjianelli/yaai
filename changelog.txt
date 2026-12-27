@@ -23,6 +23,10 @@ Legend
 ! The event on_connection_error is now raised when the OAuth token request fails
 ! OAuth client secret is stored in Base64 (not secure) when saved in the Cockpit. Plain text entries still work
 * Bugfix: REST resource llm_api returned the complete OAuth client secret. Now it is masked
+* Bugfix: get_chat did not return the tools when called without the chat id
+* Bugfix: persist_message caused a short dump when called with a prompt but without data
+* Bugfix: deleting a chat left its prompts, approvals, agent tasks and plan in the database
+* Bugfix: load_log did not return the message type and text
 
 
 2026-12-25
