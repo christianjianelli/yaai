@@ -34,6 +34,7 @@ Legend
 * Bugfix: backslashes in tool arguments, such as in file paths, could be changed before the tool was called (OpenAI, Anthropic and Google)
 * Bugfix: a tool was called without its parameters if they could not be prepared (OpenAI and Anthropic)
 ! Agents with maximum tool calls 0 or empty in the model definition now have no practical limit (10000). Before, the default of 10 was used
+* Bugfix: get_model did not find the model when called with the agent name only
 
 
 2026-12-25
