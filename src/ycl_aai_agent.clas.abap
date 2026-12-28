@@ -316,8 +316,19 @@ CLASS ycl_aai_agent IMPLEMENTATION.
         FROM yaai_agent AS a
         INNER JOIN yaai_agent_mdl AS b
         ON a~id = b~id
-        WHERE ( a~id = @me->m_agent_id OR
-                a~name = @i_agent_name )
+        WHERE a~id = @me->m_agent_id
+          AND b~api = @i_api
+        INTO CORRESPONDING FIELDS OF @r_s_model
+        UP TO 1 ROWS. "#EC CI_NOORDER
+      ENDSELECT.
+
+    ELSEIF i_agent_name IS SUPPLIED.
+
+      SELECT a~id, b~api, b~model, b~temperature, b~verbosity, b~reasoning, b~max_tool_calls, b~think
+        FROM yaai_agent AS a
+        INNER JOIN yaai_agent_mdl AS b
+        ON a~id = b~id
+        WHERE a~name = @i_agent_name
           AND b~api = @i_api
         INTO CORRESPONDING FIELDS OF @r_s_model
         UP TO 1 ROWS. "#EC CI_NOORDER
