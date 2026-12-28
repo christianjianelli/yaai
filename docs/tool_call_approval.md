@@ -15,4 +15,4 @@ The following methods are available in the `ycl_aai_db` class to manage tool cal
 - `get_approval` – Retrieves the current state of a tool call approval request.
 - `update_approval` – Updates the state of a tool call approval request.
 
-> **Note:** The tool call approval feature is only available when chat persistence is enabled. Approvals are managed at the chat level, and the persistence layer is required for registering the user's approval.
+> **Note:** The tool call approval feature is only available when chat persistence is enabled. Approvals are managed at the chat level, and the persistence layer is required for registering the user's approval. Without chat persistence, the `approval` flag is ignored and the tool is executed without asking the user.
