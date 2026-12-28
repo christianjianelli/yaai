@@ -163,7 +163,7 @@ To prevent type mismatch issues, ABAP AI tools allows you to define a Proxy Clas
 
  - The **Concrete Class** is used to generate the **JSON Schema** that will be sent to the LLM, ensuring it understands the method signature and data format.
 
- - The **Proxy Class** is used to receive and validate/convert inputs coming from the LLM, before calling the concrete method.
+ - The **Proxy Class** is used to receive and validate/convert inputs coming from the LLM, before calling the concrete method. The proxy method must have the same name and the same parameter names as the concrete method.
  
  The developer handles type conversion, error handling, and validation inside the proxy method.
 
@@ -227,10 +227,11 @@ CLASS zcl_calculator_proxy IMPLEMENTATION.
         
       CATCH cx_sy_conversion_no_number.
         r_response = 'Error: Invalid number format'.
+        RETURN.
     ENDTRY.
     
     "Instantiate the concrete class
-    DATA(lo_calculator) = NEW zcl_calculator_proxy( ).
+    DATA(lo_calculator) = NEW zcl_calculator( ).
 
     "Call the concrete method
     r_response = lo_calculator->calculate_total( 
