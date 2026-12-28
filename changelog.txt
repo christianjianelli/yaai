@@ -31,6 +31,8 @@ Legend
 * Bugfix: a space could be lost in long error messages in the log of async chats
 * Bugfix: an exception inside a tool caused a short dump. Now the error is returned to the LLM
 ! Database changes made by a tool before an exception are no longer rolled back by the short dump
+* Bugfix: backslashes in tool arguments, such as in file paths, could be changed before the tool was called (OpenAI, Anthropic and Google)
+* Bugfix: a tool was called without its parameters if they could not be prepared (OpenAI and Anthropic)
 
 
 2026-12-25
