@@ -2285,23 +2285,23 @@ CLASS ycl_aai_openai IMPLEMENTATION.
         i_api = CONV #( me->_o_connection->m_api )
     ).
 
-    IF ls_model-model IS NOT INITIAL.
-      me->_model = ls_model-model.
-    ENDIF.
+    IF ls_model IS NOT INITIAL.
 
-    IF ls_model-temperature IS NOT INITIAL.
-      me->_temperature = ls_model-temperature.
-    ENDIF.
+      IF ls_model-model IS NOT INITIAL.
+        me->_model = ls_model-model.
+      ENDIF.
 
-    IF ls_model-verbosity IS NOT INITIAL.
-      me->_verbosity = ls_model-verbosity.
-    ENDIF.
+      IF ls_model-temperature IS NOT INITIAL.
+        me->_temperature = ls_model-temperature.
+      ENDIF.
 
-    IF ls_model-reasoning IS NOT INITIAL.
-      me->_reasoning_effort = ls_model-reasoning.
-    ENDIF.
+      IF ls_model-verbosity IS NOT INITIAL.
+        me->_verbosity = ls_model-verbosity.
+      ENDIF.
 
-    IF ls_model-max_tool_calls IS NOT INITIAL.
+      IF ls_model-reasoning IS NOT INITIAL.
+        me->_reasoning_effort = ls_model-reasoning.
+      ENDIF.
 
       me->_max_tool_calls = ls_model-max_tool_calls.
 

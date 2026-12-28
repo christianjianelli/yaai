@@ -221,15 +221,15 @@ CLASS ycl_aai_anthropic IMPLEMENTATION.
         i_api = CONV #( yif_aai_const=>c_anthropic )
     ).
 
-    IF ls_model-model IS NOT INITIAL.
-      me->_model = ls_model-model.
-    ENDIF.
+    IF ls_model IS NOT INITIAL.
 
-    IF ls_model-temperature IS NOT INITIAL.
-      me->_temperature = ls_model-temperature.
-    ENDIF.
+      IF ls_model-model IS NOT INITIAL.
+        me->_model = ls_model-model.
+      ENDIF.
 
-    IF ls_model-max_tool_calls IS NOT INITIAL.
+      IF ls_model-temperature IS NOT INITIAL.
+        me->_temperature = ls_model-temperature.
+      ENDIF.
 
       me->_max_tool_calls = ls_model-max_tool_calls.
 
