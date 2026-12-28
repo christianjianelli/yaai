@@ -146,6 +146,14 @@ CLASS YCL_AAI_FUNC_CALL_OLLAMA IMPLEMENTATION.
 
           ASSIGN lr_data->* TO <ls_data>.
 
+        CATCH cx_sy_struct_comp_type INTO DATA(lo_ex_struct_comp_type).
+
+          r_response = |An error occurred while calling the function/tool. Error description: { lo_ex_struct_comp_type->get_text( ) }|.
+
+          RAISE EVENT on_tool_call_error EXPORTING error_text = r_response.
+
+          RETURN.
+
         CATCH cx_sy_struct_attributes INTO DATA(lo_ex_struct_attributes).
 
           r_response = |An error occurred while calling the function/tool. Error description: { lo_ex_struct_attributes->get_text( ) }|.

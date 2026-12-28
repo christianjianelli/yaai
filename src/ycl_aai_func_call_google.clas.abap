@@ -150,17 +150,23 @@ CLASS YCL_AAI_FUNC_CALL_GOOGLE IMPLEMENTATION.
 
           RAISE EVENT on_tool_call_error EXPORTING error_text = r_response.
 
+          RETURN.
+
         CATCH cx_sy_struct_attributes INTO DATA(lo_ex_struct_attributes).
 
           r_response = |An error occurred while calling the function/tool { i_tool_name }. Error description: { lo_ex_struct_attributes->get_text( ) }|.
 
           RAISE EVENT on_tool_call_error EXPORTING error_text = r_response.
 
+          RETURN.
+
         CATCH cx_sy_create_data_error INTO DATA(lo_ex_create_data_error).
 
           r_response = |An error occurred while calling the function/tool { i_tool_name }. Error description: { lo_ex_create_data_error->get_text( ) }|.
 
           RAISE EVENT on_tool_call_error EXPORTING error_text = r_response.
+
+          RETURN.
 
       ENDTRY.
 
@@ -175,11 +181,11 @@ CLASS YCL_AAI_FUNC_CALL_GOOGLE IMPLEMENTATION.
       ENDIF.
 
       " Deserialize the JSON passing its data to the corresponding importing parameters of the method that is going to be called
-      /ui2/cl_json=>deserialize(
+      lo_aai_util->deserialize(
         EXPORTING
-          json = i_json
-        CHANGING
-          data = <ls_data>
+          i_json = i_json
+        IMPORTING
+          e_data = <ls_data>
       ).
 
     ENDIF.
