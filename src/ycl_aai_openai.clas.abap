@@ -1294,7 +1294,7 @@ CLASS ycl_aai_openai IMPLEMENTATION.
         EXIT.
       ENDIF.
 
-      IF me->_o_connection->create_connection( i_endpoint = yif_aai_const=>c_openai_generate_endpoint ).
+      IF me->_o_connection->create_connection( i_endpoint = me->m_endpoint ).
 
         FREE me->_s_openai_generate_response.
 
