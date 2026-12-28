@@ -122,7 +122,7 @@ CLASS YCL_AAI_FUNC_CALL_OLLAMA IMPLEMENTATION.
     ENDIF.
 
     IF ls_method-proxy_class IS NOT INITIAL.
-      ls_method-class_name = ls_method-proxy_class.
+      ls_method-class_name = to_upper( condense( ls_method-proxy_class ) ).
     ENDIF.
 
     DATA(lo_aai_util) = NEW ycl_aai_util( ).
