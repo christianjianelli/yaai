@@ -133,11 +133,15 @@ CLASS ycl_aai_anthropic IMPLEMENTATION.
           e_t_msg_data = me->_t_chat_messages
       ).
 
+      " The system instructions (seqno = 0) are sent in the system field
+      DELETE me->_t_chat_messages_db WHERE seqno = 0.
+      DELETE me->_t_chat_messages WHERE role = 'system'.
+
       LOOP AT me->_t_chat_messages ASSIGNING FIELD-SYMBOL(<ls_message>).
 
         DATA(l_index) = sy-tabix.
 
-        IF <ls_message>-role <> yif_aai_openai=>mc_user.
+        IF <ls_message>-role <> yif_aai_anthropic=>mc_user.
           CONTINUE.
         ENDIF.
 
@@ -322,7 +326,10 @@ CLASS ycl_aai_anthropic IMPLEMENTATION.
 
     IF i_new = abap_true.
 
-      FREE me->_t_chat_messages.
+      FREE: me->_t_chat_messages,
+            me->_t_chat_messages_db,
+            me->_t_message_images,
+            me->_t_message_files.
 
     ENDIF.
 
@@ -373,10 +380,14 @@ CLASS ycl_aai_anthropic IMPLEMENTATION.
     IF me->_o_persistence IS BOUND.
 
       " persist the user message and the augmented prompt
-      me->_o_persistence->persist_message( i_data = <ls_msg>
-                                           i_prompt = ls_prompt
-                                           i_async_task_id = i_async_task_id
-                                           i_model = CONV #( me->_model ) ).
+      me->_o_persistence->persist_message(
+        EXPORTING
+          i_data = <ls_msg>
+          i_prompt = ls_prompt
+          i_async_task_id = i_async_task_id
+          i_model = CONV #( me->_model )
+        IMPORTING
+          e_seqno = DATA(l_seqno_db) ).
 
       IF me->_system_instructions IS NOT INITIAL.
 
@@ -399,7 +410,7 @@ CLASS ycl_aai_anthropic IMPLEMENTATION.
 
       me->_o_persistence->persist_files(
         EXPORTING
-          i_seqno   = l_seqno
+          i_seqno   = l_seqno_db
           i_t_files = i_t_files
       ).
 
@@ -767,6 +778,8 @@ CLASS ycl_aai_anthropic IMPLEMENTATION.
 
             <ls_msg> = VALUE #( role = 'user' content = l_tool_response ).
 
+            l_seqno = lines( me->_t_chat_messages ).
+
             IF me->_o_persistence IS BOUND.
 
               me->_o_persistence->persist_message(
@@ -775,7 +788,7 @@ CLASS ycl_aai_anthropic IMPLEMENTATION.
                   i_async_task_id = i_async_task_id
                   i_model = CONV #( me->_model )
                 IMPORTING
-                  e_seqno = l_seqno ).
+                  e_seqno = l_seqno_db ).
 
             ENDIF.
 
@@ -787,7 +800,7 @@ CLASS ycl_aai_anthropic IMPLEMENTATION.
 
                 me->_o_persistence->persist_files(
                   EXPORTING
-                    i_seqno   = l_seqno
+                    i_seqno   = l_seqno_db
                     i_t_files = lt_tool_response_files
                 ).
 
@@ -910,7 +923,7 @@ CLASS ycl_aai_anthropic IMPLEMENTATION.
 
       DATA(l_index) = sy-tabix.
 
-      IF <ls_message>-role = 'user'.
+      IF <ls_message>-role = yif_aai_anthropic=>mc_user.
 
         lo_aai_util->deserialize(
           EXPORTING

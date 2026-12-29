@@ -176,7 +176,8 @@ CLASS ycl_aai_openai IMPLEMENTATION.
 
         DATA(l_index) = sy-tabix.
 
-        IF <ls_message>-role <> yif_aai_openai=>mc_user.
+        IF <ls_message>-role <> yif_aai_openai=>mc_user AND
+           <ls_message>-type <> 'function_call_output'.
           CONTINUE.
         ENDIF.
 
@@ -539,7 +540,7 @@ CLASS ycl_aai_openai IMPLEMENTATION.
           i_async_task_id = i_async_task_id
           i_model = CONV #( me->_model )
         IMPORTING
-          e_seqno = l_seqno
+          e_seqno = DATA(l_seqno_db)
       ).
 
     ENDIF.
@@ -555,7 +556,7 @@ CLASS ycl_aai_openai IMPLEMENTATION.
 
       me->_o_persistence->persist_files(
         EXPORTING
-          i_seqno   = l_seqno
+          i_seqno   = l_seqno_db
           i_t_files = i_t_files
       ).
 
@@ -908,7 +909,7 @@ CLASS ycl_aai_openai IMPLEMENTATION.
                   i_async_task_id = i_async_task_id
                   i_model = CONV #( me->_model )
                 IMPORTING
-                  e_seqno = l_seqno
+                  e_seqno = l_seqno_db
               ).
 
             ENDIF.
@@ -921,7 +922,7 @@ CLASS ycl_aai_openai IMPLEMENTATION.
 
                 me->_o_persistence->persist_files(
                   EXPORTING
-                    i_seqno   = l_seqno
+                    i_seqno   = l_seqno_db
                     i_t_files = lt_tool_response_files
                 ).
 
@@ -1116,7 +1117,10 @@ CLASS ycl_aai_openai IMPLEMENTATION.
     ENDIF.
 
     IF i_new = abap_true.
-      FREE me->_t_messages.
+      FREE: me->_t_messages,
+            me->_t_messages_db,
+            me->_t_message_images,
+            me->_t_message_files.
     ENDIF.
 
     IF i_o_agent IS BOUND AND me->mo_agent IS NOT BOUND.
@@ -1221,7 +1225,7 @@ CLASS ycl_aai_openai IMPLEMENTATION.
           i_async_task_id = i_async_task_id
           i_model = CONV #( me->_model )
         IMPORTING
-          e_seqno = l_seqno
+          e_seqno = DATA(l_seqno_db)
       ).
 
     ENDIF.
@@ -1237,7 +1241,7 @@ CLASS ycl_aai_openai IMPLEMENTATION.
 
       me->_o_persistence->persist_files(
         EXPORTING
-          i_seqno   = l_seqno
+          i_seqno   = l_seqno_db
           i_t_files = i_t_files
       ).
 
@@ -1536,7 +1540,7 @@ CLASS ycl_aai_openai IMPLEMENTATION.
                 i_async_task_id = i_async_task_id
                 i_model = CONV #( me->_model )
               IMPORTING
-                e_seqno = l_seqno
+                e_seqno = l_seqno_db
             ).
 
           ENDIF.
@@ -1549,7 +1553,7 @@ CLASS ycl_aai_openai IMPLEMENTATION.
 
               me->_o_persistence->persist_files(
                 EXPORTING
-                  i_seqno   = l_seqno
+                  i_seqno   = l_seqno_db
                   i_t_files = lt_tool_response_files
               ).
 

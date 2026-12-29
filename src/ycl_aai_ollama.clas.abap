@@ -145,7 +145,8 @@ CLASS ycl_aai_ollama IMPLEMENTATION.
 
         DATA(l_index) = sy-tabix.
 
-        IF <ls_message>-role <> yif_aai_openai=>mc_user.
+        IF <ls_message>-role <> yif_aai_ollama=>mc_user AND
+           <ls_message>-role <> yif_aai_ollama=>mc_tool.
           CONTINUE.
         ENDIF.
 
@@ -286,7 +287,9 @@ CLASS ycl_aai_ollama IMPLEMENTATION.
 
     IF i_new = abap_true.
 
-      FREE me->_t_chat_messages.
+      FREE: me->_t_chat_messages,
+            me->_t_messages_db,
+            me->_t_message_images.
 
     ENDIF.
 
@@ -368,11 +371,17 @@ CLASS ycl_aai_ollama IMPLEMENTATION.
     DATA(l_seqno) = lines( me->_t_chat_messages ).
 
     IF me->_o_persistence IS BOUND.
+
       " persist the user message and the augmented prompt
-      me->_o_persistence->persist_message( i_data = <ls_msg>
-                                           i_prompt = ls_prompt
-                                           i_async_task_id = i_async_task_id
-                                           i_model = CONV #( me->_model ) ).
+      me->_o_persistence->persist_message(
+        EXPORTING
+          i_data = <ls_msg>
+          i_prompt = ls_prompt
+          i_async_task_id = i_async_task_id
+          i_model = CONV #( me->_model )
+        IMPORTING
+          e_seqno =  DATA(l_seqno_db) ).
+
     ENDIF.
 
     " In memory we keep the augmented prompt instead of the user message
@@ -386,18 +395,18 @@ CLASS ycl_aai_ollama IMPLEMENTATION.
 
       me->_o_persistence->persist_files(
         EXPORTING
-          i_seqno   = l_seqno
+          i_seqno   = l_seqno_db
           i_t_files = i_t_files
       ).
 
-      me->_get_files(
-        EXPORTING
-          i_t_files  = i_t_files
-        IMPORTING
-          e_t_images = DATA(lt_images)
-      ).
-
     ENDIF.
+
+    me->_get_files(
+      EXPORTING
+        i_t_files  = i_t_files
+      IMPORTING
+        e_t_images = DATA(lt_images)
+    ).
 
     IF lt_images IS NOT INITIAL.
 
@@ -627,11 +636,17 @@ CLASS ycl_aai_ollama IMPLEMENTATION.
                                 tool_name = <ls_tool>-function-name
                                 content = l_tool_response ).
 
+            l_seqno = lines( me->_t_chat_messages ).
+
             IF me->_o_persistence IS BOUND.
 
-              me->_o_persistence->persist_message( i_data = <ls_msg>
-                                                   i_async_task_id = i_async_task_id
-                                                   i_model = CONV #( me->_model ) ).
+              me->_o_persistence->persist_message(
+                EXPORTING
+                  i_data = <ls_msg>
+                  i_async_task_id = i_async_task_id
+                  i_model = CONV #( me->_model )
+                IMPORTING
+                  e_seqno = l_seqno_db ).
 
             ENDIF.
 
@@ -643,7 +658,7 @@ CLASS ycl_aai_ollama IMPLEMENTATION.
 
                 me->_o_persistence->persist_files(
                   EXPORTING
-                    i_seqno   = l_seqno
+                    i_seqno   = l_seqno_db
                     i_t_files = lt_tool_response_files
                 ).
 

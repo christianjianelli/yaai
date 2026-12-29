@@ -135,6 +135,7 @@ CLASS ycl_aai_google IMPLEMENTATION.
 
       me->_o_persistence->get_chat(
         IMPORTING
+          e_t_messages = me->_t_messages_db
           e_t_msg_data = me->_t_chat_messages
       ).
 
@@ -144,7 +145,7 @@ CLASS ycl_aai_google IMPLEMENTATION.
 
         DATA(l_index) = sy-tabix.
 
-        IF <ls_message>-role <> yif_aai_openai=>mc_user.
+        IF <ls_message>-role <> yif_aai_google=>mc_role_user.
           CONTINUE.
         ENDIF.
 
@@ -354,7 +355,10 @@ CLASS ycl_aai_google IMPLEMENTATION.
 
     IF i_new = abap_true.
 
-      FREE me->_t_chat_messages.
+      FREE: me->_t_chat_messages,
+            me->_t_messages_db,
+            me->_t_message_images,
+            me->_t_message_files.
 
     ENDIF.
 
@@ -421,10 +425,16 @@ CLASS ycl_aai_google IMPLEMENTATION.
     ENDIF.
 
     IF me->_o_persistence IS BOUND.
-      me->_o_persistence->persist_message( i_data = <ls_msg>
-                                           i_prompt = ls_prompt
-                                           i_async_task_id = i_async_task_id
-                                           i_model = CONV #( me->_model ) ).
+
+      me->_o_persistence->persist_message(
+        EXPORTING
+          i_data = <ls_msg>
+          i_prompt = ls_prompt
+          i_async_task_id = i_async_task_id
+          i_model = CONV #( me->_model )
+        IMPORTING
+          e_seqno = DATA(l_seqno_db) ).
+
     ENDIF.
 
     " In memory we keep the augmented prompt instead of the user message
@@ -439,7 +449,7 @@ CLASS ycl_aai_google IMPLEMENTATION.
 
       me->_o_persistence->persist_files(
         EXPORTING
-          i_seqno   = l_seqno
+          i_seqno   = l_seqno_db
           i_t_files = i_t_files
       ).
 
@@ -736,8 +746,10 @@ CLASS ycl_aai_google IMPLEMENTATION.
                                                                                         response = l_tool_response )
                 ) ) role = yif_aai_google=>mc_role_user )
               IMPORTING
-                e_seqno = l_seqno
+                e_seqno = l_seqno_db
             ).
+
+            l_seqno = lines( me->_t_chat_messages ).
 
             " Images and files returned from tool call
             """""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""
@@ -747,7 +759,7 @@ CLASS ycl_aai_google IMPLEMENTATION.
 
                 me->_o_persistence->persist_files(
                   EXPORTING
-                    i_seqno   = l_seqno
+                    i_seqno   = l_seqno_db
                     i_t_files = lt_tool_response_files
                 ).
 
