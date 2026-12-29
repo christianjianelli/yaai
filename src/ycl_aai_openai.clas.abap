@@ -898,6 +898,8 @@ CLASS ycl_aai_openai IMPLEMENTATION.
                                 call_id = <ls_tool_calls>-id
                                 output = l_tool_response ).
 
+            l_seqno = lines( me->_t_messages ).
+
             IF me->_o_persistence IS BOUND.
 
               me->_o_persistence->persist_message(
@@ -1524,6 +1526,8 @@ CLASS ycl_aai_openai IMPLEMENTATION.
                               call_id = <ls_output>-call_id
                               output = l_tool_response ).
 
+          l_seqno = lines( me->_t_messages ).
+
           IF me->_o_persistence IS BOUND.
 
             me->_o_persistence->persist_message(
@@ -1871,57 +1875,50 @@ CLASS ycl_aai_openai IMPLEMENTATION.
 
           IF sy-subrc = 0.
 
-            READ TABLE me->_t_message_images ASSIGNING <ls_message_images>
-              WITH KEY seqno = l_index.
+            ls_input_text = VALUE yif_aai_openai=>ty_input_text_s( type = yif_aai_openai=>mc_input_text
+                                                                   text = ls_function_call_output-output ).
 
-            IF sy-subrc = 0.
+            l_json = lo_aai_util->serialize( ls_input_text ).
+
+            LOOP AT <ls_message_images>-images ASSIGNING <ls_image>.
+
+              ls_input_image = VALUE yif_aai_openai~ty_input_image_s( image_url = <ls_image>-image_url
+                                                                      type = yif_aai_openai~mc_input_image
+                                                                      detail = 'auto' ).
+
+              l_json_image = lo_aai_util->serialize( ls_input_image ).
+
+              l_json = |{ l_json },{ l_json_image }|.
+
+            ENDLOOP.
+
+          ENDIF.
+
+          READ TABLE me->_t_message_files ASSIGNING <ls_message_files>
+            WITH KEY seqno = l_index.
+
+          IF sy-subrc = 0.
+
+            IF ls_input_text IS INITIAL.
 
               ls_input_text = VALUE yif_aai_openai=>ty_input_text_s( type = yif_aai_openai=>mc_input_text
                                                                      text = ls_function_call_output-output ).
 
               l_json = lo_aai_util->serialize( ls_input_text ).
 
-              LOOP AT <ls_message_images>-images ASSIGNING <ls_image>.
-
-                ls_input_image = VALUE yif_aai_openai~ty_input_image_s( image_url = <ls_image>-image_url
-                                                                        type = yif_aai_openai~mc_input_image
-                                                                        detail = 'auto' ).
-
-                l_json_image = lo_aai_util->serialize( ls_input_image ).
-
-                l_json = |{ l_json },{ l_json_image }|.
-
-              ENDLOOP.
-
             ENDIF.
 
-            READ TABLE me->_t_message_files ASSIGNING <ls_message_files>
-              WITH KEY seqno = l_index.
+            LOOP AT <ls_message_files>-files ASSIGNING <ls_file>.
 
-            IF sy-subrc = 0.
+              ls_input_file = VALUE yif_aai_openai~ty_input_file_s( type = yif_aai_openai~mc_input_file
+                                                                    filename = <ls_file>-filename
+                                                                    file_data = <ls_file>-file_data ).
 
-              IF ls_input_text IS INITIAL.
+              l_json_file = lo_aai_util->serialize( ls_input_file ).
 
-                ls_input_text = VALUE yif_aai_openai=>ty_input_text_s( type = yif_aai_openai=>mc_input_text
-                                                                       text = ls_message-content ).
+              l_json = |{ l_json },{ l_json_file }|.
 
-                l_json = lo_aai_util->serialize( ls_input_text ).
-
-              ENDIF.
-
-              LOOP AT <ls_message_files>-files ASSIGNING <ls_file>.
-
-                ls_input_file = VALUE yif_aai_openai~ty_input_file_s( type = yif_aai_openai~mc_input_file
-                                                                      filename = <ls_file>-filename
-                                                                      file_data = <ls_file>-file_data ).
-
-                l_json_file = lo_aai_util->serialize( ls_input_file ).
-
-                l_json = |{ l_json },{ l_json_file }|.
-
-              ENDLOOP.
-
-            ENDIF.
+            ENDLOOP.
 
           ENDIF.
 
