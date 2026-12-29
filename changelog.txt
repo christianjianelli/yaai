@@ -8,6 +8,20 @@ Legend
 + : added
 - : removed
 
+2026-12-29
+-------------------
+* Bugfix: OpenAI Responses API, files returned by a tool were not sent to the LLM unless it also returned an image
+* Bugfix: OpenAI, images and files returned by a tool were sent with the wrong message, or lost, when the chat was not persisted
+* Bugfix: OpenAI, images and files returned by a tool were not sent to the LLM after a chat was resumed
+* Bugfix: OpenAI chat completions, images and files were not sent to the LLM in new persisted chats with system instructions
+* Bugfix: Google, images and files were not sent to the LLM after a chat was resumed
+* Bugfix: Google, images and files returned by a tool were lost when the chat was not persisted
+* Bugfix: Ollama, images could be stored with the wrong message, or lost after a chat was resumed
+* Bugfix: Ollama, images from the user were ignored when the chat was not persisted
+* Bugfix: Anthropic, images and files were not sent to the LLM in resumed chats with system instructions
+* Bugfix: Anthropic, images and files returned by a tool were sent with the wrong message, or lost, when the chat was not persisted
+* Bugfix: images and files from the previous chat were kept in memory when a new chat was started with i_new
+
 
 2026-12-27
 -------------------
@@ -37,8 +51,6 @@ Legend
 * Bugfix: get_model did not find the model when called with the agent name only
 * Bugfix: the OpenAI method generate ignored the endpoint set with set_endpoint
 ! Call set_endpoint before generate if the same OpenAI instance was used for another endpoint before
-* Bugfix: OpenAI Responses API, files returned by a tool were not sent to the LLM unless it also returned an image
-* Bugfix: OpenAI, images and files returned by a tool were sent with the wrong message, or lost, when the chat was not persisted
 
 
 2026-12-25
