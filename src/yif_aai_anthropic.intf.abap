@@ -123,6 +123,8 @@ INTERFACE yif_aai_anthropic
            error       TYPE ty_error_s,
          END OF ty_anthropic_chat_response_s.
 
+  CONSTANTS: mc_user TYPE string VALUE 'user' ##NO_TEXT.
+
   DATA: mo_function_calling TYPE REF TO yif_aai_func_call_anthropic READ-ONLY,
         mo_agent            TYPE REF TO yif_aai_agent READ-ONLY.
 
