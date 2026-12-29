@@ -21,6 +21,9 @@ Legend
 * Bugfix: Anthropic, images and files were not sent to the LLM in resumed chats with system instructions
 * Bugfix: Anthropic, images and files returned by a tool were sent with the wrong message, or lost, when the chat was not persisted
 * Bugfix: images and files from the previous chat were kept in memory when a new chat was started with i_new
+* OpenAI Responses API: reasoning effort and verbosity are now sent for all models, not only for gpt-5
+! OpenAI Responses API: the temperature is no longer sent. It only applies to chat completions
++ OpenAI: constants for the reasoning effort values none, xhigh and max
 
 
 2026-12-27
