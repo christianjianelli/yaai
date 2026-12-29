@@ -37,6 +37,8 @@ Legend
 * Bugfix: get_model did not find the model when called with the agent name only
 * Bugfix: the OpenAI method generate ignored the endpoint set with set_endpoint
 ! Call set_endpoint before generate if the same OpenAI instance was used for another endpoint before
+* Bugfix: OpenAI Responses API, files returned by a tool were not sent to the LLM unless it also returned an image
+* Bugfix: OpenAI, images and files returned by a tool were sent with the wrong message, or lost, when the chat was not persisted
 
 
 2026-12-25
