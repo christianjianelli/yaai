@@ -1316,26 +1316,14 @@ CLASS ycl_aai_openai IMPLEMENTATION.
 
         ENDIF.
 
-        IF me->_model CP 'gpt-5*'.
-
-          DATA(l_json) = lo_aai_util->serialize( i_data = VALUE yif_aai_openai~ty_openai_generate_request_s( model = me->_model
-                                                                                                             stream = abap_false
-                                                                                                             text-verbosity = me->_verbosity
-                                                                                                             reasoning-effort = me->_reasoning_effort
-                                                                                                             parallel_tool_calls = me->_parallel_tool_calls
-                                                                                                             safety_identifier = me->_safety_identifier
-                                                                                                             input = me->get_conversation( )
-                                                                                                             tools = l_tools ) ).
-        ELSE.
-
-          l_json = lo_aai_util->serialize( i_data = VALUE yif_aai_openai~ty_openai_generate_req_wt_s( model = me->_model
-                                                                                                      stream = abap_false
-                                                                                                      temperature = me->_temperature
-                                                                                                      parallel_tool_calls = me->_parallel_tool_calls
-                                                                                                      safety_identifier = me->_safety_identifier
-                                                                                                      input = me->get_conversation( )
-                                                                                                      tools = l_tools ) ).
-        ENDIF.
+        DATA(l_json) = lo_aai_util->serialize( i_data = VALUE yif_aai_openai~ty_openai_generate_request_s( model = me->_model
+                                                                                                           stream = abap_false
+                                                                                                           text-verbosity = me->_verbosity
+                                                                                                           reasoning-effort = me->_reasoning_effort
+                                                                                                           parallel_tool_calls = me->_parallel_tool_calls
+                                                                                                           safety_identifier = me->_safety_identifier
+                                                                                                           input = me->get_conversation( )
+                                                                                                           tools = l_tools ) ).
 
         me->_o_connection->set_body( l_json ).
 
