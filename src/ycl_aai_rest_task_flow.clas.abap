@@ -304,12 +304,14 @@ CLASS ycl_aai_rest_task_flow IMPLEMENTATION.
 
     DATA(l_body) = i_o_request->get_cdata( ).
 
-    /ui2/cl_json=>deserialize(
+    DATA(lo_aai_util) = NEW ycl_aai_util( ).
+
+    lo_aai_util->deserialize(
       EXPORTING
-        json        = l_body
-        pretty_name = /ui2/cl_json=>pretty_mode-camel_case
-      CHANGING
-        data        = ls_request
+        i_json = l_body
+        i_camel_case = abap_true
+      IMPORTING
+        e_data = ls_request
     ).
 
     l_id = ls_request-id.
