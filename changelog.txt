@@ -24,6 +24,7 @@ Legend
 * OpenAI Responses API: reasoning effort and verbosity are now sent for all models, not only for gpt-5
 ! OpenAI Responses API: the temperature is no longer sent. It only applies to chat completions
 + OpenAI: constants for the reasoning effort values none, xhigh and max
+* Bugfix: Five other REST resources call /ui2/cl_json=>deserialize directly: agent, async_chat, llm_api, task_flow and transp_config
 
 
 2026-12-27
