@@ -147,8 +147,28 @@ CLASS ycl_aai_openai IMPLEMENTATION.
 
     me->_parallel_tool_calls = i_parallel_tool_calls.
 
-    me->_safety_identifier = COND #( WHEN i_safety_identifier IS SUPPLIED THEN i_safety_identifier
-                                     ELSE cl_abap_context_info=>get_user_technical_name( ) ).
+    IF i_safety_identifier IS SUPPLIED.
+
+      me->_safety_identifier = i_safety_identifier.
+
+    ELSE.
+
+      " Send a hash instead of the user name (personal information)
+      TRY.
+
+          cl_abap_message_digest=>calculate_hash_for_char(
+            EXPORTING
+              if_algorithm  = 'SHA256'
+              if_data       = |{ sy-sysid }{ sy-mandt }{ cl_abap_context_info=>get_user_technical_name( ) }|
+            IMPORTING
+              ef_hashstring = me->_safety_identifier
+          ).
+
+        CATCH cx_abap_message_digest ##NO_HANDLER.
+          CLEAR me->_safety_identifier.
+      ENDTRY.
+
+    ENDIF.
 
     me->_max_tool_calls = 10.
 
