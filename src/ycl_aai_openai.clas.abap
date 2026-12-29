@@ -435,7 +435,10 @@ CLASS ycl_aai_openai IMPLEMENTATION.
     ENDIF.
 
     IF i_new = abap_true.
-      FREE me->_t_messages.
+      FREE: me->_t_messages,
+            me->_t_messages_db,
+            me->_t_message_images,
+            me->_t_message_files.
     ENDIF.
 
     IF i_o_agent IS BOUND AND me->mo_agent IS NOT BOUND.
