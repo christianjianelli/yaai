@@ -141,9 +141,9 @@ CLASS ycl_aai_openai IMPLEMENTATION.
 
     me->_temperature = 1. "non gpt5 models
 
-    me->_verbosity = yif_aai_openai~mc_verbosity_medium.
-
     me->_reasoning_effort = yif_aai_openai~mc_reasoning_effort_medium.
+
+    me->_verbosity = yif_aai_openai~mc_verbosity_medium.
 
     me->_parallel_tool_calls = i_parallel_tool_calls.
 
@@ -680,6 +680,7 @@ CLASS ycl_aai_openai IMPLEMENTATION.
           l_json = lo_aai_util->serialize( i_data = VALUE yif_aai_openai~ty_openai_completions_req_s( model = me->_model
                                                                                                       stream = abap_false
                                                                                                       temperature = me->_temperature
+                                                                                                      reasoning_effort = me->_reasoning_effort
                                                                                                       messages = me->get_conversation_chat_comp( ) ) ).
 
         ELSE.
@@ -687,6 +688,7 @@ CLASS ycl_aai_openai IMPLEMENTATION.
           l_json = lo_aai_util->serialize( i_data = VALUE yif_aai_openai~ty_openai_comp_tools_req_s( model = me->_model
                                                                                                      stream = abap_false
                                                                                                      temperature = me->_temperature
+                                                                                                     reasoning_effort = me->_reasoning_effort
                                                                                                      messages = me->get_conversation_chat_comp( )
                                                                                                      tools = l_tools ) ).
 

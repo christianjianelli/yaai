@@ -226,18 +226,20 @@ INTERFACE yif_aai_openai
          END OF ty_openai_generate_req_wt_s.
 
   TYPES: BEGIN OF ty_openai_completions_req_s,
-           model       TYPE string,
-           stream      TYPE abap_bool,
-           temperature TYPE p LENGTH 2 DECIMALS 1,
-           messages    TYPE /ui2/cl_json=>json,
+           model            TYPE string,
+           stream           TYPE abap_bool,
+           temperature      TYPE p LENGTH 2 DECIMALS 1,
+           reasoning_effort TYPE string,
+           messages         TYPE /ui2/cl_json=>json,
          END OF ty_openai_completions_req_s.
 
   TYPES: BEGIN OF ty_openai_comp_tools_req_s,
-           model       TYPE string,
-           stream      TYPE abap_bool,
-           temperature TYPE p LENGTH 2 DECIMALS 1,
-           messages    TYPE /ui2/cl_json=>json,
-           tools       TYPE /ui2/cl_json=>json,
+           model            TYPE string,
+           stream           TYPE abap_bool,
+           temperature      TYPE p LENGTH 2 DECIMALS 1,
+           reasoning_effort TYPE string,
+           messages         TYPE /ui2/cl_json=>json,
+           tools            TYPE /ui2/cl_json=>json,
          END OF ty_openai_comp_tools_req_s.
 
   TYPES: BEGIN OF ty_content_s,

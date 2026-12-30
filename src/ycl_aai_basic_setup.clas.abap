@@ -45,7 +45,6 @@ CLASS ycl_aai_basic_setup IMPLEMENTATION.
                                              ( id = 'SAP_AI_CORE' model = 'gpt-4.1' default_model = abap_true )
                                              ( id = 'DEEPSEEK' model = 'deepseek-v4-flash' default_model = abap_true )
                                              ( id = 'DEEPSEEK' model = 'deepseek-v4-pro' default_model = abap_false )
-                                             ( id = 'MOONSHOT' model = 'kimi-k2.6' default_model = abap_false )
                                              ( id = 'MOONSHOT' model = 'kimi-k3' default_model = abap_true ) ) ) ACCEPTING DUPLICATE KEYS.
 
     IF sy-dbcnt > 0.
