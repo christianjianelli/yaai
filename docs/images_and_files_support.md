@@ -128,7 +128,6 @@ File processing is now supported by the following APIs:
  - OpenAI
  - Anthropic
  - Google Gemini
- - Mistral
  - Moonshot
 
 Usage example (PDF Processing)
