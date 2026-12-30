@@ -53,6 +53,13 @@ INTERFACE yif_aai_openai
            output  TYPE string,
          END OF ty_function_call_output_s,
 
+         BEGIN OF ty_reasoning_item_s,
+           id                TYPE string,
+           type              TYPE string,
+           summary           TYPE /ui2/cl_json=>json,
+           encrypted_content TYPE string,
+         END OF ty_reasoning_item_s,
+
          BEGIN OF ty_function_call_output_f_s,
            type    TYPE string,
            call_id TYPE string,
@@ -209,15 +216,16 @@ INTERFACE yif_aai_openai
   TYPES content_t TYPE STANDARD TABLE OF ty_content_s WITH NON-UNIQUE KEY text.
 
   TYPES: BEGIN OF ty_output_s,
-           id        TYPE string,
-           type      TYPE string,
-           role      TYPE string,
-           content   TYPE content_t,
-           call_id   TYPE string,
-           status    TYPE string,
-           name      TYPE string,
-           arguments TYPE /ui2/cl_json=>json,
-           output    TYPE string,
+           id                TYPE string,
+           type              TYPE string,
+           role              TYPE string,
+           content           TYPE content_t,
+           call_id           TYPE string,
+           status            TYPE string,
+           name              TYPE string,
+           arguments         TYPE /ui2/cl_json=>json,
+           output            TYPE string,
+           encrypted_content TYPE string,
          END OF ty_output_s.
 
   TYPES: ty_output_t TYPE STANDARD TABLE OF ty_output_s WITH NON-UNIQUE KEY id.

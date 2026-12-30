@@ -1439,7 +1439,46 @@ CLASS ycl_aai_openai IMPLEMENTATION.
         LOOP AT _s_openai_generate_response-output ASSIGNING FIELD-SYMBOL(<ls_output>).
 
           IF <ls_output>-type <> 'function_call'.
+
+            " Reasoning and text are only handled here if they come with a tool call
+            IF NOT line_exists( _s_openai_generate_response-output[ type = 'function_call' ] ).
+              CONTINUE.
+            ENDIF.
+
+            IF <ls_output>-type = 'reasoning' AND <ls_output>-encrypted_content IS NOT INITIAL.
+
+              " Must be sent back with the tool response. Kept only in memory
+              APPEND INITIAL LINE TO me->_t_messages ASSIGNING <ls_msg>.
+
+              <ls_msg> = VALUE #( type = 'reasoning'
+                                  content = lo_aai_util->serialize( VALUE yif_aai_openai~ty_reasoning_item_s(
+                                                                      id = <ls_output>-id
+                                                                      type = <ls_output>-type
+                                                                      summary = '[]'
+                                                                      encrypted_content = <ls_output>-encrypted_content ) ) ).
+
+            ELSEIF <ls_output>-type = 'message' AND <ls_output>-role = 'assistant'.
+
+              LOOP AT <ls_output>-content ASSIGNING FIELD-SYMBOL(<ls_tool_text>) WHERE type = 'output_text'.
+
+                APPEND INITIAL LINE TO me->_t_messages ASSIGNING <ls_msg>.
+
+                <ls_msg> = VALUE #( role = <ls_output>-role
+                                    content = <ls_tool_text>-text
+                                    type = <ls_output>-type ).
+
+                IF me->_o_persistence IS BOUND.
+                  me->_o_persistence->persist_message( i_data = <ls_msg>
+                                                       i_async_task_id = i_async_task_id
+                                                       i_model = CONV #( me->_model ) ).
+                ENDIF.
+
+              ENDLOOP.
+
+            ENDIF.
+
             CONTINUE.
+
           ENDIF.
 
           l_function_call = abap_true.
@@ -1898,6 +1937,11 @@ CLASS ycl_aai_openai IMPLEMENTATION.
 
           ENDCASE.
 
+        WHEN 'reasoning'.
+
+          " The content is already a JSON object
+          l_json = <ls_message>-content.
+
         WHEN 'function_call'.
 
           DATA(ls_function_call) = CORRESPONDING yif_aai_openai~ty_function_call_s( <ls_message> ).
@@ -2191,6 +2235,11 @@ CLASS ycl_aai_openai IMPLEMENTATION.
           ELSE.
             l_json = lo_aai_util->serialize( ls_function_call_output ).
           ENDIF.
+
+        WHEN 'reasoning'.
+
+          " Only used by the Responses API
+          CONTINUE.
 
       ENDCASE.
 
