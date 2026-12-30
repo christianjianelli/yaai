@@ -8,6 +8,10 @@ Legend
 + : added
 - : removed
 
+2026-12-30
+-------------------
+* Bugfix: OpenAI Responses API, the user got an empty response when the answer was refused or cut off
+
 2026-12-29
 -------------------
 * Bugfix: OpenAI Responses API, files returned by a tool were not sent to the LLM unless it also returned an image
