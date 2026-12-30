@@ -91,6 +91,7 @@ INTERFACE yif_aai_openai
 
          BEGIN OF ty_type_message_chat_comp_tc_s, " Function/Tool Calling Message
            role       TYPE string,
+           content    TYPE string,
            tool_calls TYPE ty_function_call_chat_comp_t,
          END OF ty_type_message_chat_comp_tc_s,
 
@@ -109,6 +110,7 @@ INTERFACE yif_aai_openai
          BEGIN OF ty_type_message_chat_comp_s,
            role       TYPE string,
            content    TYPE string,
+           refusal    TYPE string,
            tool_calls TYPE ty_function_call_chat_comp_t,
          END OF ty_type_message_chat_comp_s,
 
@@ -231,8 +233,9 @@ INTERFACE yif_aai_openai
   TYPES: ty_output_t TYPE STANDARD TABLE OF ty_output_s WITH NON-UNIQUE KEY id.
 
   TYPES: BEGIN OF ty_choices_s,
-           index   TYPE i,
-           message TYPE ty_type_message_chat_comp_s,
+           index         TYPE i,
+           message       TYPE ty_type_message_chat_comp_s,
+           finish_reason TYPE string,
          END OF ty_choices_s,
 
          BEGIN OF ty_usage_s,
