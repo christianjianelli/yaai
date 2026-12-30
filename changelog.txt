@@ -12,6 +12,8 @@ Legend
 -------------------
 * Bugfix: OpenAI Responses API, the user got an empty response when the answer was refused or cut off
 ! OpenAI Responses API: the responses are no longer stored by OpenAI (store = false)
+* Bugfix: OpenAI Responses API, the reasoning of the model was not sent back with the tool results
+* Bugfix: OpenAI Responses API, text that came together with a tool call was lost
 
 2026-12-29
 -------------------
