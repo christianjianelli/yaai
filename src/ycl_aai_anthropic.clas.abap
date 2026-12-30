@@ -58,7 +58,7 @@ CLASS ycl_aai_anthropic DEFINITION
 
     DATA: _model               TYPE string,
           _temperature         TYPE p LENGTH 2 DECIMALS 1,
-          _max_tokens          TYPE i VALUE 2048,
+          _max_tokens          TYPE i VALUE 16000,
           _system_instructions TYPE string,
           _max_tool_calls      TYPE i.
 
@@ -669,6 +669,9 @@ CLASS ycl_aai_anthropic IMPLEMENTATION.
 
               ENDLOOP.
 
+              " All blocks of the answer were processed in the loop above
+              EXIT.
+
             ENDIF.
 
           ENDIF.
@@ -684,6 +687,41 @@ CLASS ycl_aai_anthropic IMPLEMENTATION.
         ENDIF.
 
         DELETE lt_response_content WHERE type <> 'tool_use'.
+
+        DATA(l_stop_reason) = to_lower( ls_anthropic_chat_response-stop_reason ).
+
+        " The answer was cut off or refused, or it has no text and no tool call
+        IF ( l_stop_reason <> 'end_turn' AND l_stop_reason <> 'tool_use' ) OR
+           ( lt_response_content IS INITIAL AND lt_response_content_des IS INITIAL ).
+
+          MESSAGE ID 'YAAI' TYPE 'S' NUMBER '024'
+            WITH l_stop_reason
+            INTO DATA(l_incomplete).
+
+          IF e_response IS INITIAL.
+            e_response = l_incomplete.
+          ELSE.
+            e_response = |{ e_response }{ cl_abap_char_utilities=>newline }{ l_incomplete }|.
+          ENDIF.
+
+          APPEND INITIAL LINE TO me->_t_chat_messages ASSIGNING <ls_msg>.
+
+          <ls_msg> = VALUE #( role = 'assistant' content = lo_aai_util->serialize( i_data = l_incomplete ) ).
+
+          IF me->_o_persistence IS BOUND.
+            me->_o_persistence->persist_message( i_data = <ls_msg>
+                                                 i_tokens = l_tokens
+                                                 i_async_task_id = i_async_task_id
+                                                 i_model = CONV #( me->_model ) ).
+          ENDIF.
+
+          RAISE EVENT on_message_failed
+            EXPORTING
+              error_text = l_incomplete.
+
+          EXIT.
+
+        ENDIF.
 
         IF lt_response_content IS INITIAL.
           EXIT.

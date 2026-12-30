@@ -146,6 +146,12 @@
      <MSGNR>023</MSGNR>
      <TEXT>The API returned no text. Status: &amp;1 &amp;2</TEXT>
     </T100>
+    <T100>
+     <SPRSL>E</SPRSL>
+     <ARBGB>YAAI</ARBGB>
+     <MSGNR>024</MSGNR>
+     <TEXT>The answer of the API is incomplete or empty. Reason: &amp;1</TEXT>
+    </T100>
    </T100>
   </asx:values>
  </asx:abap>
