@@ -200,8 +200,9 @@ INTERFACE yif_aai_openai
          END OF ty_openai_comp_tools_req_s.
 
   TYPES: BEGIN OF ty_content_s,
-           type TYPE string,
-           text TYPE string,
+           type    TYPE string,
+           text    TYPE string,
+           refusal TYPE string,
          END OF ty_content_s.
 
   TYPES content_t TYPE STANDARD TABLE OF ty_content_s WITH NON-UNIQUE KEY text.
@@ -231,14 +232,19 @@ INTERFACE yif_aai_openai
 
   TYPES: ty_choices_t TYPE STANDARD TABLE OF ty_choices_s WITH NON-UNIQUE KEY index.
 
+  TYPES: BEGIN OF ty_incomplete_details_s,
+           reason TYPE string,
+         END OF ty_incomplete_details_s.
+
   TYPES: BEGIN OF ty_openai_generate_response_s,
-           id          TYPE string,
-           status      TYPE string,
-           model       TYPE string,
-           temperature TYPE string,
-           error       TYPE ty_error_s,
-           output      TYPE ty_output_t,
-           usage       TYPE ty_usage_s,
+           id                 TYPE string,
+           status             TYPE string,
+           model              TYPE string,
+           temperature        TYPE string,
+           error              TYPE ty_error_s,
+           incomplete_details TYPE ty_incomplete_details_s,
+           output             TYPE ty_output_t,
+           usage              TYPE ty_usage_s,
          END OF ty_openai_generate_response_s.
 
   TYPES: BEGIN OF ty_openai_chat_comp_resp_s,

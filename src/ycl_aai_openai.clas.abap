@@ -1666,7 +1666,9 @@ CLASS ycl_aai_openai IMPLEMENTATION.
 
           LOOP AT <ls_output>-content ASSIGNING FIELD-SYMBOL(<ls_content>).
 
-            IF <ls_content>-type <> 'output_text'.
+            IF <ls_content>-type = 'refusal'.
+              <ls_content>-text = <ls_content>-refusal.
+            ELSEIF <ls_content>-type <> 'output_text'.
               CONTINUE.
             ENDIF.
 
@@ -1688,6 +1690,33 @@ CLASS ycl_aai_openai IMPLEMENTATION.
           ENDLOOP.
 
         ENDLOOP.
+
+        IF e_response IS INITIAL.
+
+          " No text, for example because the answer was cut off
+          MESSAGE ID 'YAAI' TYPE 'S' NUMBER '023'
+            WITH _s_openai_generate_response-status
+                 _s_openai_generate_response-incomplete_details-reason
+            INTO e_response.
+
+          APPEND INITIAL LINE TO me->_t_messages ASSIGNING <ls_msg>.
+
+          <ls_msg> = VALUE #( role = 'assistant'
+                              content = e_response
+                              type = 'message' ).
+
+          IF me->_o_persistence IS BOUND.
+            me->_o_persistence->persist_message( i_data = <ls_msg>
+                                                 i_tokens = _s_openai_generate_response-usage-total_tokens
+                                                 i_async_task_id = i_async_task_id
+                                                 i_model = CONV #( me->_model ) ).
+          ENDIF.
+
+          RAISE EVENT on_message_failed
+            EXPORTING
+              error_text = e_response.
+
+        ENDIF.
 
         EXIT.
 
