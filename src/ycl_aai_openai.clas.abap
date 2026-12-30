@@ -825,10 +825,14 @@ CLASS ycl_aai_openai IMPLEMENTATION.
             APPEND INITIAL LINE TO me->_t_messages ASSIGNING <ls_msg>.
 
             <ls_msg> = VALUE #( role = <ls_choices>-message-role
+                                content = <ls_choices>-message-content
                                 type = 'function_call'
                                 arguments = <ls_tool_calls>-function-arguments
                                 call_id = <ls_tool_calls>-id
                                 name = <ls_tool_calls>-function-name ).
+
+            " The text is kept only with the first tool call
+            CLEAR <ls_choices>-message-content.
 
             IF me->_o_persistence IS BOUND.
 
@@ -1021,6 +1025,15 @@ CLASS ycl_aai_openai IMPLEMENTATION.
 
           e_response = <ls_choices>-message-content.
 
+          IF e_response IS INITIAL.
+            e_response = <ls_choices>-message-refusal.
+          ENDIF.
+
+          " An empty answer is handled after the loop
+          IF e_response IS INITIAL.
+            CONTINUE.
+          ENDIF.
+
           APPEND INITIAL LINE TO me->_t_messages ASSIGNING <ls_msg>.
 
           <ls_msg> = VALUE #( role = <ls_choices>-message-role
@@ -1035,6 +1048,34 @@ CLASS ycl_aai_openai IMPLEMENTATION.
           ENDIF.
 
         ENDLOOP.
+
+        IF e_response IS INITIAL.
+
+          " No text, for example because the answer was cut off
+          DATA(l_finish_reason) = VALUE string( me->_s_openai_chat_comp_response-choices[ 1 ]-finish_reason OPTIONAL ).
+
+          MESSAGE ID 'YAAI' TYPE 'S' NUMBER '023'
+            WITH l_finish_reason
+            INTO e_response.
+
+          APPEND INITIAL LINE TO me->_t_messages ASSIGNING <ls_msg>.
+
+          <ls_msg> = VALUE #( role = 'assistant'
+                              content = e_response
+                              type = 'message' ).
+
+          IF me->_o_persistence IS BOUND.
+            me->_o_persistence->persist_message( i_data = <ls_msg>
+                                                 i_tokens = _s_openai_chat_comp_response-usage-total_tokens
+                                                 i_async_task_id = i_async_task_id
+                                                 i_model = CONV #( me->_model ) ).
+          ENDIF.
+
+          RAISE EVENT on_message_failed
+            EXPORTING
+              error_text = e_response.
+
+        ENDIF.
 
         EXIT.
 
