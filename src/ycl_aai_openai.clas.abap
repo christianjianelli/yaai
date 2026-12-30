@@ -753,6 +753,40 @@ CLASS ycl_aai_openai IMPLEMENTATION.
             e_data = me->_s_openai_chat_comp_response
         ).
 
+        " Some models, e.g. Mistral reasoning models, return the content as a list of chunks instead of a text
+        FIND FIRST OCCURRENCE OF REGEX '"content"\s*:\s*\[' IN l_json.
+
+        IF sy-subrc = 0.
+
+          DATA(ls_response_chunks) = VALUE yif_aai_openai~ty_openai_chat_comp_chunks_s( ).
+
+          lo_aai_util->deserialize(
+            EXPORTING
+              i_json = l_json
+              i_camel_case = abap_true
+            IMPORTING
+              e_data = ls_response_chunks
+          ).
+
+          LOOP AT ls_response_chunks-choices ASSIGNING FIELD-SYMBOL(<ls_choice_chunks>).
+
+            READ TABLE me->_s_openai_chat_comp_response-choices ASSIGNING FIELD-SYMBOL(<ls_choice_text>) INDEX sy-tabix.
+
+            IF sy-subrc <> 0.
+              EXIT.
+            ENDIF.
+
+            CLEAR <ls_choice_text>-message-content.
+
+            " Only the text is used, not the thinking
+            LOOP AT <ls_choice_chunks>-message-content ASSIGNING FIELD-SYMBOL(<ls_chunk>) WHERE type = 'text'.
+              <ls_choice_text>-message-content = <ls_choice_text>-message-content && <ls_chunk>-text.
+            ENDLOOP.
+
+          ENDLOOP.
+
+        ENDIF.
+
         IF me->_s_openai_chat_comp_response IS INITIAL OR
            condense( to_upper( me->_s_openai_chat_comp_response-detail ) ) = yif_aai_const=>c_unauthorized.
 

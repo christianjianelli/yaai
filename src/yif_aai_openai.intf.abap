@@ -281,6 +281,28 @@ INTERFACE yif_aai_openai
            usage   TYPE ty_usage_s,
          END OF ty_openai_chat_comp_resp_s.
 
+  " Chat completions response with a list of chunks as content, e.g. Mistral reasoning models
+  TYPES: BEGIN OF ty_content_chunk_s,
+           type TYPE string,
+           text TYPE string,
+         END OF ty_content_chunk_s.
+
+  TYPES: ty_content_chunk_t TYPE STANDARD TABLE OF ty_content_chunk_s WITH EMPTY KEY.
+
+  TYPES: BEGIN OF ty_message_chunks_s,
+           content TYPE ty_content_chunk_t,
+         END OF ty_message_chunks_s.
+
+  TYPES: BEGIN OF ty_choices_chunks_s,
+           message TYPE ty_message_chunks_s,
+         END OF ty_choices_chunks_s.
+
+  TYPES: ty_choices_chunks_t TYPE STANDARD TABLE OF ty_choices_chunks_s WITH EMPTY KEY.
+
+  TYPES: BEGIN OF ty_openai_chat_comp_chunks_s,
+           choices TYPE ty_choices_chunks_t,
+         END OF ty_openai_chat_comp_chunks_s.
+
   TYPES: BEGIN OF ty_openai_transcription_resp_s,
            text  TYPE string,
            usage TYPE ty_usage_s,
