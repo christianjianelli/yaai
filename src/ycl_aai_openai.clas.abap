@@ -326,6 +326,10 @@ CLASS ycl_aai_openai IMPLEMENTATION.
           l_tail_x   TYPE xstring,
           l_body     TYPE xstring.
 
+    CLEAR: e_response,
+           e_failed,
+           me->_s_openai_transcript_response.
+
     IF me->_o_connection IS NOT BOUND.
       me->_o_connection = NEW ycl_aai_conn( i_api = yif_aai_const=>c_openai ).
     ENDIF.
@@ -353,13 +357,13 @@ CLASS ycl_aai_openai IMPLEMENTATION.
       l_head =
          |--{ l_boundary }{ cl_abap_char_utilities=>cr_lf }| &&
          |Content-Disposition: form-data; name="model"{ cl_abap_char_utilities=>cr_lf }{ cl_abap_char_utilities=>cr_lf }| &&
-         |gpt-4o-transcribe{ cl_abap_char_utilities=>cr_lf }| &&
+         |{ i_model }{ cl_abap_char_utilities=>cr_lf }| &&
          |--{ l_boundary }{ cl_abap_char_utilities=>cr_lf }| &&
          |Content-Disposition: form-data; name="response_format"{ cl_abap_char_utilities=>cr_lf }{ cl_abap_char_utilities=>cr_lf }| &&
          |json{ cl_abap_char_utilities=>cr_lf }| &&
          |--{ l_boundary }{ cl_abap_char_utilities=>cr_lf }| &&
          |Content-Disposition: form-data; name="file"; filename="{ i_filename }"{ cl_abap_char_utilities=>cr_lf }| &&
-         |Content-Type: audio/mpeg{ cl_abap_char_utilities=>cr_lf }{ cl_abap_char_utilities=>cr_lf }|.
+         |Content-Type: { i_mime_type }{ cl_abap_char_utilities=>cr_lf }{ cl_abap_char_utilities=>cr_lf }|.
 
       l_tail = |{ cl_abap_char_utilities=>cr_lf }--{ l_boundary }--{ cl_abap_char_utilities=>cr_lf }|.
 
@@ -375,8 +379,19 @@ CLASS ycl_aai_openai IMPLEMENTATION.
       me->_o_connection->do_receive(
         IMPORTING
           e_response = l_json
-          e_failed   = DATA(l_failed)
+          e_failed   = e_failed
       ).
+
+      IF e_failed = abap_true.
+
+        me->_o_connection->get_error_text(
+          IMPORTING
+            e_error_text = e_response
+        ).
+
+        RETURN.
+
+      ENDIF.
 
       NEW ycl_aai_util( )->deserialize(
         EXPORTING
@@ -386,6 +401,15 @@ CLASS ycl_aai_openai IMPLEMENTATION.
       ).
 
       e_response = me->_s_openai_transcript_response-text.
+
+    ELSE.
+
+      e_failed = abap_true.
+
+      me->_o_connection->get_error_text(
+        IMPORTING
+          e_error_text = e_response
+      ).
 
     ENDIF.
 

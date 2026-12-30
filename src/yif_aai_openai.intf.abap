@@ -417,9 +417,12 @@ INTERFACE yif_aai_openai
 
   METHODS audio_transcription
     IMPORTING
-      i_filename TYPE string
-      i_input    TYPE xstring
+      i_filename  TYPE string
+      i_input     TYPE xstring
+      i_model     TYPE string
+      i_mime_type TYPE string
     EXPORTING
-      e_response TYPE string.
+      e_response  TYPE string
+      e_failed    TYPE abap_bool.
 
 ENDINTERFACE.
