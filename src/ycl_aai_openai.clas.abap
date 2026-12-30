@@ -1338,6 +1338,7 @@ CLASS ycl_aai_openai IMPLEMENTATION.
 
         DATA(l_json) = lo_aai_util->serialize( i_data = VALUE yif_aai_openai~ty_openai_generate_request_s( model = me->_model
                                                                                                            stream = abap_false
+                                                                                                           store = abap_false
                                                                                                            text-verbosity = me->_verbosity
                                                                                                            reasoning-effort = me->_reasoning_effort
                                                                                                            parallel_tool_calls = me->_parallel_tool_calls
