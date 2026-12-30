@@ -2236,6 +2236,10 @@ CLASS ycl_aai_openai IMPLEMENTATION.
             l_json = lo_aai_util->serialize( ls_function_call_output ).
           ENDIF.
 
+          CLEAR: ls_input_text,
+                 ls_content_image,
+                 ls_content_file.
+
         WHEN 'reasoning'.
 
           " Only used by the Responses API
