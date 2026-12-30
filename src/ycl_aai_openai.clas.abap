@@ -776,12 +776,17 @@ CLASS ycl_aai_openai IMPLEMENTATION.
               EXIT.
             ENDIF.
 
-            CLEAR <ls_choice_text>-message-content.
+            DATA(l_chunk_text) = VALUE string( ).
 
             " Only the text is used, not the thinking
             LOOP AT <ls_choice_chunks>-message-content ASSIGNING FIELD-SYMBOL(<ls_chunk>) WHERE type = 'text'.
-              <ls_choice_text>-message-content = <ls_choice_text>-message-content && <ls_chunk>-text.
+              l_chunk_text = l_chunk_text && <ls_chunk>-text.
             ENDLOOP.
+
+            " Keep the original content if there is no text in the list
+            IF l_chunk_text IS NOT INITIAL.
+              <ls_choice_text>-message-content = l_chunk_text.
+            ENDIF.
 
           ENDLOOP.
 
