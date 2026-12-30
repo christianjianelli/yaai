@@ -165,6 +165,7 @@ INTERFACE yif_aai_openai
   TYPES: BEGIN OF ty_openai_generate_request_s,
            model               TYPE string,
            stream              TYPE abap_bool,
+           store               TYPE abap_bool,
            text                TYPE ty_type_text_s,
            reasoning           TYPE ty_type_reasoning_s,
            parallel_tool_calls TYPE abap_bool,
