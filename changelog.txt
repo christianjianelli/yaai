@@ -20,6 +20,7 @@ Legend
 * Bugfix: OpenAI chat completions, text that came together with a tool call was lost
 * Bugfix: chat completions, the answers of Mistral reasoning models (e.g. mistral-large-latest) were empty
 * Chat completions: the reasoning of DeepSeek, Moonshot and Mistral models is now stored and sent back
+* Bugfix: chat completions, the reasoning effort was ignored. It is now always sent (default: medium)
 * Bugfix: OpenAI audio transcription, errors were ignored and the caller got an empty text
 ! OpenAI audio transcription: the model and the file type (MIME type) are now mandatory parameters
 
