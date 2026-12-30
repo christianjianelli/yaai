@@ -889,12 +889,14 @@ CLASS ycl_aai_openai IMPLEMENTATION.
 
             <ls_msg> = VALUE #( role = <ls_choices>-message-role
                                 content = <ls_choices>-message-content
+                                reasoning_content = <ls_choices>-message-reasoning_content
                                 type = 'function_call'
                                 arguments = <ls_tool_calls>-function-arguments
                                 call_id = <ls_tool_calls>-id
                                 name = <ls_tool_calls>-function-name ).
 
-            " The text is kept only with the first tool call
+            " The text is kept only with the first tool call. The reasoning is kept with all of them,
+            " because each tool call is sent as a separate message and DeepSeek requires it in each one
             CLEAR <ls_choices>-message-content.
 
             IF me->_o_persistence IS BOUND.
@@ -1101,7 +1103,8 @@ CLASS ycl_aai_openai IMPLEMENTATION.
 
           <ls_msg> = VALUE #( role = <ls_choices>-message-role
                               type = 'message'
-                              content = e_response ).
+                              content = e_response
+                              reasoning_content = <ls_choices>-message-reasoning_content ).
 
           IF me->_o_persistence IS BOUND.
             me->_o_persistence->persist_message( i_data = <ls_msg>
@@ -2250,7 +2253,12 @@ CLASS ycl_aai_openai IMPLEMENTATION.
             l_json = lo_aai_util->serialize( ls_message_content_json ).
 
           ELSE.
-            l_json = lo_aai_util->serialize( ls_message ).
+            " The reasoning is only sent if the API returned it
+            IF <ls_message>-reasoning_content IS INITIAL.
+              l_json = lo_aai_util->serialize( ls_message ).
+            ELSE.
+              l_json = lo_aai_util->serialize( CORRESPONDING yif_aai_openai~ty_type_msg_chat_comp_ntr_s( <ls_message> ) ).
+            ENDIF.
           ENDIF.
 
           CLEAR: ls_input_text,
@@ -2266,7 +2274,20 @@ CLASS ycl_aai_openai IMPLEMENTATION.
                                                    function = VALUE #( name = <ls_message>-name
                                                                        arguments = <ls_message>-arguments ) ) ).
 
-          l_json = lo_aai_util->serialize( ls_function_call ).
+          " The reasoning is only sent if the API returned it
+          IF <ls_message>-reasoning_content IS INITIAL.
+
+            l_json = lo_aai_util->serialize( ls_function_call ).
+
+          ELSE.
+
+            DATA(ls_function_call_r) = CORRESPONDING yif_aai_openai~ty_type_msg_chat_comp_tcr_s( <ls_message> ).
+
+            ls_function_call_r-tool_calls = ls_function_call-tool_calls.
+
+            l_json = lo_aai_util->serialize( ls_function_call_r ).
+
+          ENDIF.
 
         WHEN 'function_call_output'.
 

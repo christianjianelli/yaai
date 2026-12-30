@@ -4,14 +4,15 @@ INTERFACE yif_aai_openai
   TYPES: ty_response_t TYPE STANDARD TABLE OF string.
 
   TYPES: BEGIN OF ty_generate_message_s,
-           role      TYPE string,
-           content   TYPE string,
-           type      TYPE string,
-           call_id   TYPE string,
-           arguments TYPE string,
-           name      TYPE string,
-           output    TYPE string,
-           phase     TYPE string,
+           role              TYPE string,
+           content           TYPE string,
+           type              TYPE string,
+           call_id           TYPE string,
+           arguments         TYPE string,
+           name              TYPE string,
+           output            TYPE string,
+           phase             TYPE string,
+           reasoning_content TYPE string,
          END OF ty_generate_message_s.
 
   TYPES: ty_generate_messages_t TYPE STANDARD TABLE OF ty_generate_message_s WITH EMPTY KEY.
@@ -92,6 +93,12 @@ INTERFACE yif_aai_openai
            content TYPE string,
          END OF ty_type_message_chat_comp_nt_s,
 
+         BEGIN OF ty_type_msg_chat_comp_ntr_s, " Message with reasoning
+           role              TYPE string,
+           content           TYPE string,
+           reasoning_content TYPE string,
+         END OF ty_type_msg_chat_comp_ntr_s,
+
          BEGIN OF ty_type_message_chat_comp_cj_s, " Message content json
            role    TYPE string,
            content TYPE /ui2/cl_json=>json,
@@ -102,6 +109,13 @@ INTERFACE yif_aai_openai
            content    TYPE string,
            tool_calls TYPE ty_function_call_chat_comp_t,
          END OF ty_type_message_chat_comp_tc_s,
+
+         BEGIN OF ty_type_msg_chat_comp_tcr_s, " Function/Tool Calling Message with reasoning
+           role              TYPE string,
+           content           TYPE string,
+           reasoning_content TYPE string,
+           tool_calls        TYPE ty_function_call_chat_comp_t,
+         END OF ty_type_msg_chat_comp_tcr_s,
 
          BEGIN OF ty_type_message_chat_comp_tr_s, " Function/Tool Response Message
            role         TYPE string,
@@ -116,10 +130,11 @@ INTERFACE yif_aai_openai
          END OF ty_type_msg_chat_comp_trj_s,
 
          BEGIN OF ty_type_message_chat_comp_s,
-           role       TYPE string,
-           content    TYPE string,
-           refusal    TYPE string,
-           tool_calls TYPE ty_function_call_chat_comp_t,
+           role              TYPE string,
+           content           TYPE string,
+           refusal           TYPE string,
+           tool_calls        TYPE ty_function_call_chat_comp_t,
+           reasoning_content TYPE string,
          END OF ty_type_message_chat_comp_s,
 
          BEGIN OF ty_input_text_s,
