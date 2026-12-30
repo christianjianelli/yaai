@@ -13,6 +13,7 @@ INTERFACE yif_aai_openai
            output            TYPE string,
            phase             TYPE string,
            reasoning_content TYPE string,
+           content_chunks    TYPE string, " Original content if the API returned a list
          END OF ty_generate_message_s.
 
   TYPES: ty_generate_messages_t TYPE STANDARD TABLE OF ty_generate_message_s WITH EMPTY KEY.
@@ -117,6 +118,12 @@ INTERFACE yif_aai_openai
            tool_calls        TYPE ty_function_call_chat_comp_t,
          END OF ty_type_msg_chat_comp_tcr_s,
 
+         BEGIN OF ty_type_msg_chat_comp_tcj_s, " Function/Tool Calling Message content json
+           role       TYPE string,
+           content    TYPE /ui2/cl_json=>json,
+           tool_calls TYPE ty_function_call_chat_comp_t,
+         END OF ty_type_msg_chat_comp_tcj_s,
+
          BEGIN OF ty_type_message_chat_comp_tr_s, " Function/Tool Response Message
            role         TYPE string,
            content      TYPE string,
@@ -135,6 +142,7 @@ INTERFACE yif_aai_openai
            refusal           TYPE string,
            tool_calls        TYPE ty_function_call_chat_comp_t,
            reasoning_content TYPE string,
+           content_chunks    TYPE string,
          END OF ty_type_message_chat_comp_s,
 
          BEGIN OF ty_input_text_s,
@@ -305,7 +313,7 @@ INTERFACE yif_aai_openai
   TYPES: ty_content_chunk_t TYPE STANDARD TABLE OF ty_content_chunk_s WITH EMPTY KEY.
 
   TYPES: BEGIN OF ty_message_chunks_s,
-           content TYPE ty_content_chunk_t,
+           content TYPE /ui2/cl_json=>json,
          END OF ty_message_chunks_s.
 
   TYPES: BEGIN OF ty_choices_chunks_s,

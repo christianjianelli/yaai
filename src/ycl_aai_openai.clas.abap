@@ -776,10 +776,28 @@ CLASS ycl_aai_openai IMPLEMENTATION.
               EXIT.
             ENDIF.
 
+            " The content of this answer is not a list
+            IF <ls_choice_chunks>-message-content NP '[*'.
+              CONTINUE.
+            ENDIF.
+
+            " The original list is sent back in the next requests
+            <ls_choice_text>-message-content_chunks = <ls_choice_chunks>-message-content.
+
+            DATA(lt_chunks) = VALUE yif_aai_openai~ty_content_chunk_t( ).
+
+            lo_aai_util->deserialize(
+              EXPORTING
+                i_json = <ls_choice_chunks>-message-content
+                i_camel_case = abap_true
+              IMPORTING
+                e_data = lt_chunks
+            ).
+
             DATA(l_chunk_text) = VALUE string( ).
 
-            " Only the text is used, not the thinking
-            LOOP AT <ls_choice_chunks>-message-content ASSIGNING FIELD-SYMBOL(<ls_chunk>) WHERE type = 'text'.
+            " Only the text is shown to the user, not the thinking
+            LOOP AT lt_chunks ASSIGNING FIELD-SYMBOL(<ls_chunk>) WHERE type = 'text'.
               l_chunk_text = l_chunk_text && <ls_chunk>-text.
             ENDLOOP.
 
@@ -890,6 +908,7 @@ CLASS ycl_aai_openai IMPLEMENTATION.
             <ls_msg> = VALUE #( role = <ls_choices>-message-role
                                 content = <ls_choices>-message-content
                                 reasoning_content = <ls_choices>-message-reasoning_content
+                                content_chunks = <ls_choices>-message-content_chunks
                                 type = 'function_call'
                                 arguments = <ls_tool_calls>-function-arguments
                                 call_id = <ls_tool_calls>-id
@@ -897,7 +916,8 @@ CLASS ycl_aai_openai IMPLEMENTATION.
 
             " The text is kept only with the first tool call. The reasoning is kept with all of them,
             " because each tool call is sent as a separate message and DeepSeek requires it in each one
-            CLEAR <ls_choices>-message-content.
+            CLEAR: <ls_choices>-message-content,
+                   <ls_choices>-message-content_chunks.
 
             IF me->_o_persistence IS BOUND.
 
@@ -1104,7 +1124,8 @@ CLASS ycl_aai_openai IMPLEMENTATION.
           <ls_msg> = VALUE #( role = <ls_choices>-message-role
                               type = 'message'
                               content = e_response
-                              reasoning_content = <ls_choices>-message-reasoning_content ).
+                              reasoning_content = <ls_choices>-message-reasoning_content
+                              content_chunks = <ls_choices>-message-content_chunks ).
 
           IF me->_o_persistence IS BOUND.
             me->_o_persistence->persist_message( i_data = <ls_msg>
@@ -2252,13 +2273,26 @@ CLASS ycl_aai_openai IMPLEMENTATION.
 
             l_json = lo_aai_util->serialize( ls_message_content_json ).
 
+          ELSEIF <ls_message>-content_chunks IS NOT INITIAL.
+
+            " Mistral: send the original list
+            ls_message_content_json = VALUE #( role    = <ls_message>-role
+                                               content = <ls_message>-content_chunks ).
+
+            l_json = lo_aai_util->serialize( ls_message_content_json ).
+
+          ELSEIF <ls_message>-reasoning_content IS NOT INITIAL.
+
+            " DeepSeek and Moonshot: send the text and the reasoning
+            DATA(ls_message_r) = CORRESPONDING yif_aai_openai~ty_type_msg_chat_comp_ntr_s( <ls_message> ).
+
+            l_json = lo_aai_util->serialize( ls_message_r ).
+
           ELSE.
-            " The reasoning is only sent if the API returned it
-            IF <ls_message>-reasoning_content IS INITIAL.
-              l_json = lo_aai_util->serialize( ls_message ).
-            ELSE.
-              l_json = lo_aai_util->serialize( CORRESPONDING yif_aai_openai~ty_type_msg_chat_comp_ntr_s( <ls_message> ) ).
-            ENDIF.
+
+            " Only text
+            l_json = lo_aai_util->serialize( ls_message ).
+
           ENDIF.
 
           CLEAR: ls_input_text,
@@ -2274,18 +2308,29 @@ CLASS ycl_aai_openai IMPLEMENTATION.
                                                    function = VALUE #( name = <ls_message>-name
                                                                        arguments = <ls_message>-arguments ) ) ).
 
-          " The reasoning is only sent if the API returned it
-          IF <ls_message>-reasoning_content IS INITIAL.
+          IF <ls_message>-content_chunks IS NOT INITIAL.
 
-            l_json = lo_aai_util->serialize( ls_function_call ).
+            " Mistral: send the original list
+            DATA(ls_function_call_c) = VALUE yif_aai_openai~ty_type_msg_chat_comp_tcj_s(
+              role       = <ls_message>-role
+              content    = <ls_message>-content_chunks
+              tool_calls = ls_function_call-tool_calls ).
 
-          ELSE.
+            l_json = lo_aai_util->serialize( ls_function_call_c ).
 
+          ELSEIF <ls_message>-reasoning_content IS NOT INITIAL.
+
+            " DeepSeek and Moonshot: send the text and the reasoning
             DATA(ls_function_call_r) = CORRESPONDING yif_aai_openai~ty_type_msg_chat_comp_tcr_s( <ls_message> ).
 
             ls_function_call_r-tool_calls = ls_function_call-tool_calls.
 
             l_json = lo_aai_util->serialize( ls_function_call_r ).
+
+          ELSE.
+
+            " Only text
+            l_json = lo_aai_util->serialize( ls_function_call ).
 
           ENDIF.
 
