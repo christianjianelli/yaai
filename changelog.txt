@@ -21,6 +21,9 @@ Legend
 * Bugfix: chat completions, the answers of Mistral reasoning models (e.g. mistral-large-latest) were empty
 * Chat completions: the reasoning of DeepSeek, Moonshot and Mistral models is now stored and sent back
 * Bugfix: chat completions, the reasoning effort was ignored. It is now always sent (default: medium)
+! Anthropic: the default maximum number of output tokens was increased from 2048 to 16000
+* Bugfix: Anthropic, the user got no message when the answer was cut off, refused or empty
+* Bugfix: Anthropic, answers with more than one text block were processed twice, including the tool calls
 * Bugfix: OpenAI audio transcription, errors were ignored and the caller got an empty text
 ! OpenAI audio transcription: the model and the file type (MIME type) are now mandatory parameters
 
