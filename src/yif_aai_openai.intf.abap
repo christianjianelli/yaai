@@ -11,6 +11,7 @@ INTERFACE yif_aai_openai
            arguments TYPE string,
            name      TYPE string,
            output    TYPE string,
+           phase     TYPE string,
          END OF ty_generate_message_s.
 
   TYPES: ty_generate_messages_t TYPE STANDARD TABLE OF ty_generate_message_s WITH EMPTY KEY.
@@ -26,6 +27,13 @@ INTERFACE yif_aai_openai
            content TYPE /ui2/cl_json=>json,
            type    TYPE string,
          END OF ty_message_content_json_s,
+
+         BEGIN OF ty_message_content_json_ph_s, " Assistant message with phase
+           role    TYPE string,
+           content TYPE /ui2/cl_json=>json,
+           type    TYPE string,
+           phase   TYPE string,
+         END OF ty_message_content_json_ph_s,
 
          BEGIN OF ty_type_text_s,
            verbosity TYPE string,
@@ -228,6 +236,7 @@ INTERFACE yif_aai_openai
            arguments         TYPE /ui2/cl_json=>json,
            output            TYPE string,
            encrypted_content TYPE string,
+           phase             TYPE string,
          END OF ty_output_s.
 
   TYPES: ty_output_t TYPE STANDARD TABLE OF ty_output_s WITH NON-UNIQUE KEY id.

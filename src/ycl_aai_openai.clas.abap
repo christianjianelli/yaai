@@ -1530,7 +1530,8 @@ CLASS ycl_aai_openai IMPLEMENTATION.
 
                 <ls_msg> = VALUE #( role = <ls_output>-role
                                     content = <ls_tool_text>-text
-                                    type = <ls_output>-type ).
+                                    type = <ls_output>-type
+                                    phase = <ls_output>-phase ).
 
                 IF me->_o_persistence IS BOUND.
                   me->_o_persistence->persist_message( i_data = <ls_msg>
@@ -1781,7 +1782,8 @@ CLASS ycl_aai_openai IMPLEMENTATION.
 
             <ls_msg> = VALUE #( role = <ls_output>-role
                                 content = <ls_content>-text
-                                type = <ls_output>-type ).
+                                type = <ls_output>-type
+                                phase = <ls_output>-phase ).
 
             IF me->_o_persistence IS BOUND.
               me->_o_persistence->persist_message( i_data = <ls_msg>
@@ -1994,7 +1996,15 @@ CLASS ycl_aai_openai IMPLEMENTATION.
 
               ls_message-content = |[{ l_json }]|.
 
-              l_json = lo_aai_util->serialize( ls_message ).
+              " The phase can't be sent empty
+              IF <ls_message>-phase IS INITIAL.
+                l_json = lo_aai_util->serialize( ls_message ).
+              ELSE.
+                l_json = lo_aai_util->serialize( VALUE yif_aai_openai~ty_message_content_json_ph_s( role = ls_message-role
+                                                                                                    content = ls_message-content
+                                                                                                    type = ls_message-type
+                                                                                                    phase = <ls_message>-phase ) ).
+              ENDIF.
 
             WHEN OTHERS.
 
