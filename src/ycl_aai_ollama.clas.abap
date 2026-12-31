@@ -75,6 +75,10 @@ CLASS ycl_aai_ollama DEFINITION
         e_t_images    TYPE yif_aai_ollama~ty_images_t
         e_t_images_db TYPE yif_aai_ollama~ty_message_images_t.
 
+    METHODS _unescape_arguments
+      CHANGING
+        c_arguments TYPE string.
+
     METHODS _log
       IMPORTING
         i_s_msg TYPE bapiret2.
@@ -616,13 +620,8 @@ CLASS ycl_aai_ollama IMPLEMENTATION.
             ENDIF.
             """"""""""""""""""""""""""""""""""""""""""""""""""""""""""""""
 
-            " For some reason, probably a bug in Ollama API, part of the arguments in the JSON are passed as escaped strings.
-            " Because just part of the JSON has to be unescaped it is not possible to use the proper deserialize method.
-            " So the workaround is to unescape the JSON using the replaces below.
-            " Hopefully the Ollama API bug will be fixed and this workaround can be removed.
-            REPLACE ALL OCCURRENCES OF '\"' IN <ls_tool>-function-arguments WITH '"'.
-            REPLACE ALL OCCURRENCES OF '"[' IN <ls_tool>-function-arguments WITH '['.
-            REPLACE ALL OCCURRENCES OF ']"' IN <ls_tool>-function-arguments WITH ']'.
+            " Ollama sometimes sends a list as escaped text. Only these arguments are unescaped.
+            me->_unescape_arguments( CHANGING c_arguments = <ls_tool>-function-arguments ).
 
             IF l_tool_call_approved = abap_true.
 
@@ -1116,6 +1115,55 @@ CLASS ycl_aai_ollama IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD _unescape_arguments.
+
+    DATA: l_result  TYPE string,
+          l_text    TYPE string,
+          l_compact TYPE string.
+
+    " Protect the escaped characters, so that the remaining quotes are the limits of the texts
+    DATA(l_backslash) = cl_abap_conv_in_ce=>uccp( 'E000' ).
+    DATA(l_quote) = cl_abap_conv_in_ce=>uccp( 'E001' ).
+
+    REPLACE ALL OCCURRENCES OF `\\` IN c_arguments WITH l_backslash.
+    REPLACE ALL OCCURRENCES OF `\"` IN c_arguments WITH l_quote.
+
+    SPLIT c_arguments AT `"` INTO TABLE DATA(lt_parts).
+
+    LOOP AT lt_parts ASSIGNING FIELD-SYMBOL(<l_part>).
+
+      " The even parts are the texts between quotes
+      IF sy-tabix MOD 2 = 1.
+        l_result = l_result && <l_part>.
+        CONTINUE.
+      ENDIF.
+
+      l_text = <l_part>.
+
+      REPLACE ALL OCCURRENCES OF `\n` IN l_text WITH ` `.
+      REPLACE ALL OCCURRENCES OF `\r` IN l_text WITH ` `.
+      REPLACE ALL OCCURRENCES OF `\t` IN l_text WITH ` `.
+      REPLACE ALL OCCURRENCES OF l_quote IN l_text WITH `"`.
+      REPLACE ALL OCCURRENCES OF l_backslash IN l_text WITH `\`.
+
+      l_compact = l_text.
+      CONDENSE l_compact NO-GAPS.
+
+      " Only a text that contains a whole list is unescaped
+      IF l_compact = `[]` OR l_compact CP `[{*}]` OR l_compact CP `["*"]`.
+        l_result = l_result && l_text.
+      ELSE.
+        l_result = l_result && `"` && <l_part> && `"`.
+      ENDIF.
+
+    ENDLOOP.
+
+    REPLACE ALL OCCURRENCES OF l_quote IN l_result WITH `\"`.
+    REPLACE ALL OCCURRENCES OF l_backslash IN l_result WITH `\\`.
+
+    c_arguments = l_result.
+
+  ENDMETHOD.
 
   METHOD _load_agent_settings.
 
@@ -1189,4 +1237,5 @@ CLASS ycl_aai_ollama IMPLEMENTATION.
     ENDIF.
 
   ENDMETHOD.
+
 ENDCLASS.
