@@ -39,7 +39,7 @@ START-OF-SELECTION.
   " Hardcoding API keys directly into your ABAP code is highly discouraged.
   o_aai_conn->set_api_key( i_api_key = 'REPLACE_THIS_TEXT_WITH_YOUR_ANTHROPIC_API_KEY' ).
 
-  DATA(o_aai_anthropic) = NEW ycl_aai_anthropic( i_model = 'claude-3-7-sonnet-20250219' i_o_connection = o_aai_conn ).
+  DATA(o_aai_anthropic) = NEW ycl_aai_anthropic( i_model = 'claude-sonnet-5' i_o_connection = o_aai_conn ).
 
   o_aai_anthropic->chat(
     EXPORTING
@@ -70,7 +70,7 @@ REPORT yaai_simple_llm_chat_anthropic.
 
 SELECTION-SCREEN BEGIN OF BLOCK b1 WITH FRAME.
 
-PARAMETERS: p_model  TYPE string DEFAULT 'claude-3-7-sonnet-20250219' LOWER CASE VISIBLE LENGTH 30,
+PARAMETERS: p_model  TYPE string DEFAULT 'claude-sonnet-5' LOWER CASE VISIBLE LENGTH 30,
             p_prompt TYPE string DEFAULT 'What is the capital of France?' LOWER CASE VISIBLE LENGTH 50.
 
 SELECTION-SCREEN: SKIP 1,

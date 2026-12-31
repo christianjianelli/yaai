@@ -21,7 +21,7 @@ System instructions are typically used to:
 
    ```abap
    "This example assumes that the API base URL and the API Key are properly configured
-   DATA(lo_aai_anthropic) = NEW ycl_aai_anthropic( i_model = 'claude-3-7-sonnet-latest' ).
+   DATA(lo_aai_anthropic) = NEW ycl_aai_anthropic( i_model = 'claude-sonnet-5' ).
    ```
 
 2. **Set the System Instructions**
@@ -72,7 +72,7 @@ CLASS lcl_app IMPLEMENTATION.
     DATA l_system_instructions TYPE string.
 
     "This example assumes that the API base URL and the API Key are properly configured
-    DATA(lo_aai_anthropic) = NEW ycl_aai_anthropic( i_model = 'claude-3-7-sonnet-latest' ).
+    DATA(lo_aai_anthropic) = NEW ycl_aai_anthropic( i_model = 'claude-sonnet-5' ).
 
     l_system_instructions = |# Identity\n|.
     l_system_instructions = |{ l_system_instructions }You are a knowledgeable and approachable support agent for **SAP Materials Management**.\n|.
@@ -111,5 +111,5 @@ START-OF-SELECTION.
 ## Notes
 
 - The system instructions should be set before generating messages. You can update them at any time to change the assistant's behavior for subsequent requests.
-- System instructions are typically included as the first message in the conversation context with the role "system".
+- System instructions are sent to the API in the separate `system` field, not as a message in the conversation.
 - You can use [Prompt Templates](../prompt_templates.md) to generate dynamic or reusable system instructions.
