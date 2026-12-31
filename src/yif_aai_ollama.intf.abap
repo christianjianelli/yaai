@@ -157,7 +157,6 @@ INTERFACE yif_aai_ollama
   METHODS generate
     IMPORTING
       i_message    TYPE csequence OPTIONAL
-      i_o_template TYPE REF TO yif_aai_prompt_template OPTIONAL
     EXPORTING
       e_response   TYPE string
       e_failed     TYPE abap_bool
