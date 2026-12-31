@@ -53,6 +53,8 @@ Legend
 ! Ollama, the unused parameter i_o_template was removed from the generate method
 * Bugfix: the basic setup inserted a private IP address as the Ollama base URL, now it is http://localhost:11434
 * Bugfix: RAG, documents created without a filename (tool CREATE_DOCUMENTATION) could not be read and lost their content when text was appended
+* Bugfix: the tools UPDATE_DOCUMENTATION and UPDATE_PLAN cleared the description and keywords, or replaced the whole content, when the LLM did not send these optional parameters
+! The parameter i_append of the tools UPDATE_DOCUMENTATION and UPDATE_PLAN is now mandatory
 * Bugfix: OpenAI audio transcription, errors were ignored and the caller got an empty text
 ! OpenAI audio transcription: the model and the file type (MIME type) are now mandatory parameters
 
