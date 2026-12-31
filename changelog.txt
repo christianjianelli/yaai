@@ -25,6 +25,9 @@ Legend
 * Bugfix: Anthropic, the user got no message when the answer was cut off, refused or empty
 * Bugfix: Anthropic, answers with more than one text block were processed twice, including the tool calls
 * Bugfix: Anthropic, the request was invalid when a tool had returned an image or file and another request followed
+* Bugfix: Anthropic, the content of text files was sent as Base64 instead of plain text
+* Bugfix: Anthropic, connection errors were not stored in the chat and on_message_failed was not raised
+* Bugfix: Anthropic, the tokens of answers with only a tool call were not stored
 * Bugfix: OpenAI audio transcription, errors were ignored and the caller got an empty text
 ! OpenAI audio transcription: the model and the file type (MIME type) are now mandatory parameters
 
