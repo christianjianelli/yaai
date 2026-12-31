@@ -49,6 +49,7 @@ Legend
 * Ollama, the reasoning effort was removed from the options, including the constants mc_reasoning_effort_* of the interface yif_aai_ollama
 * Ollama, the default context length was increased from 4096 to 8192 tokens
 * Ollama, new optional TVARVC parameter YAAI_OLLAMA_CONTEXT_LENGTH to set the context length
+! Ollama, the unused parameter i_o_template was removed from the generate method
 * Bugfix: OpenAI audio transcription, errors were ignored and the caller got an empty text
 ! OpenAI audio transcription: the model and the file type (MIME type) are now mandatory parameters
 
