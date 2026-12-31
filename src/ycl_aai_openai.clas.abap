@@ -1175,6 +1175,8 @@ CLASS ycl_aai_openai IMPLEMENTATION.
             e_error_text = e_response
         ).
 
+        e_failed = abap_true.
+
         IF e_response IS NOT INITIAL.
 
           APPEND INITIAL LINE TO me->_t_messages ASSIGNING <ls_msg>.
@@ -1898,6 +1900,8 @@ CLASS ycl_aai_openai IMPLEMENTATION.
           IMPORTING
             e_error_text = e_response
         ).
+
+        e_failed = abap_true.
 
         APPEND INITIAL LINE TO me->_t_messages ASSIGNING <ls_msg>.
 

@@ -771,6 +771,8 @@ CLASS ycl_aai_ollama IMPLEMENTATION.
             e_error_text = e_response
         ).
 
+        e_failed = abap_true.
+
         IF e_t_response IS REQUESTED.
           APPEND INITIAL LINE TO e_t_response ASSIGNING <l_response>.
           <l_response> = e_response.
@@ -848,6 +850,12 @@ CLASS ycl_aai_ollama IMPLEMENTATION.
         ).
 
       ENDIF.
+
+    ELSE.
+
+      e_failed = abap_true.
+
+      me->_o_connection->get_error_text( IMPORTING e_error_text = e_s_response-error ).
 
     ENDIF.
 
@@ -935,10 +943,16 @@ CLASS ycl_aai_ollama IMPLEMENTATION.
           e_error_text = e_response
       ).
 
+      e_failed = abap_true.
+
       IF e_t_response IS REQUESTED.
         APPEND INITIAL LINE TO e_t_response ASSIGNING <l_response>.
         <l_response> = e_response.
       ENDIF.
+
+      RAISE EVENT on_message_failed
+        EXPORTING
+          error_text = e_response.
 
       RETURN.
 

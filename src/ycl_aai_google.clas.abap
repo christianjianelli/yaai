@@ -904,6 +904,8 @@ CLASS ycl_aai_google IMPLEMENTATION.
             e_error_text = e_response
         ).
 
+        e_failed = abap_true.
+
         IF e_t_response IS REQUESTED.
           APPEND INITIAL LINE TO e_t_response ASSIGNING <l_response>.
           <l_response> = e_response.

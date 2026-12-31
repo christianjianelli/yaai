@@ -916,6 +916,8 @@ CLASS ycl_aai_anthropic IMPLEMENTATION.
             e_error_text = e_response
         ).
 
+        e_failed = abap_true.
+
         IF e_response IS NOT INITIAL.
 
           APPEND INITIAL LINE TO me->_t_chat_messages ASSIGNING <ls_msg>.
