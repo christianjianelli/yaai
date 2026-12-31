@@ -765,20 +765,59 @@ CLASS ycl_aai_ollama IMPLEMENTATION.
 
         ENDIF.
 
-        APPEND INITIAL LINE TO me->_t_chat_messages ASSIGNING <ls_msg>.
+        e_response = me->_ollama_chat_response_s-message-content.
 
-        <ls_msg> = VALUE #( role =  me->_ollama_chat_response_s-message-role
-                            content = me->_ollama_chat_response_s-message-content ).
+        DATA(l_tokens) = me->_ollama_chat_response_s-eval_count + me->_ollama_chat_response_s-prompt_eval_count.
 
-        IF me->_o_persistence IS BOUND.
+        IF e_response IS NOT INITIAL.
 
-          me->_o_persistence->persist_message( i_data = <ls_msg>
-                                               i_tokens = me->_ollama_chat_response_s-eval_count + me->_ollama_chat_response_s-prompt_eval_count
-                                               i_async_task_id = i_async_task_id
-                                               i_model = CONV #( me->_model ) ).
+          APPEND INITIAL LINE TO me->_t_chat_messages ASSIGNING <ls_msg>.
+
+          <ls_msg> = VALUE #( role =  me->_ollama_chat_response_s-message-role
+                              content = e_response ).
+
+          IF me->_o_persistence IS BOUND.
+            me->_o_persistence->persist_message( i_data = <ls_msg>
+                                                 i_tokens = l_tokens
+                                                 i_async_task_id = i_async_task_id
+                                                 i_model = CONV #( me->_model ) ).
+          ENDIF.
+
+          " The tokens are stored only once
+          CLEAR l_tokens.
+
         ENDIF.
 
-        e_response = me->_ollama_chat_response_s-message-content.
+        " The answer was cut off or it has no text
+        IF me->_ollama_chat_response_s-done_reason = 'length' OR e_response IS INITIAL.
+
+          MESSAGE ID 'YAAI' TYPE 'S' NUMBER '024'
+            WITH me->_ollama_chat_response_s-done_reason
+            INTO DATA(l_incomplete).
+
+          IF e_response IS INITIAL.
+            e_response = l_incomplete.
+          ELSE.
+            e_response = |{ e_response }{ cl_abap_char_utilities=>newline }{ l_incomplete }|.
+          ENDIF.
+
+          APPEND INITIAL LINE TO me->_t_chat_messages ASSIGNING <ls_msg>.
+
+          <ls_msg> = VALUE #( role = yif_aai_ollama=>mc_assistant
+                              content = l_incomplete ).
+
+          IF me->_o_persistence IS BOUND.
+            me->_o_persistence->persist_message( i_data = <ls_msg>
+                                                 i_tokens = l_tokens
+                                                 i_async_task_id = i_async_task_id
+                                                 i_model = CONV #( me->_model ) ).
+          ENDIF.
+
+          RAISE EVENT on_message_failed
+            EXPORTING
+              error_text = l_incomplete.
+
+        ENDIF.
 
         EXIT.
 

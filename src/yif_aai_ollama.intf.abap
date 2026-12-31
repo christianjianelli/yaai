@@ -70,6 +70,7 @@ INTERFACE yif_aai_ollama
            error             TYPE string,
            prompt_eval_count TYPE i,
            eval_count        TYPE i,
+           done_reason       TYPE string,
          END OF ty_ollama_chat_response_s.
 
   TYPES: BEGIN OF ty_ollama_embed_request_s,
