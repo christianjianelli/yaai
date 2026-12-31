@@ -7,8 +7,6 @@ CLASS ycl_aai_func_call_tools DEFINITION
 
     INTERFACES yif_aai_func_call_tools.
 
-    INTERFACES if_oo_adt_classrun.
-
     ALIASES get_available_tools FOR yif_aai_func_call_tools~get_available_tools.
     ALIASES request_tools FOR yif_aai_func_call_tools~request_tools.
 
@@ -135,29 +133,6 @@ CLASS YCL_aai_FUNC_CALL_TOOLS IMPLEMENTATION.
     r_response = 'The JSON schema of the required tools is now available.'.
 
   ENDMETHOD.
-
-
-  METHOD if_oo_adt_classrun~main.
-
-*    me->_o_agent = NEW ycl_aai_agent(
-*      i_agent_id = CONV #( 'C6111BEC04B71FE0B9DFCCB09425F70E' )
-*      i_chat_id  = CONV #( ' ' )
-*    ).
-
-*    out->write( me->get_available_tools( ) ).
-*
-*    DATA(lo_aai_db) = NEW ycl_aai_db( i_api = yif_aai_const=>c_openai ).
-*
-*    me->_o_agent = NEW ycl_aai_agent(
-*      i_agent_id = CONV #( 'C6111BEC04B71FE0B9DFCCB09425F70E' )
-*      i_chat_id  = lo_aai_db->m_id
-*    ).
-
-*    out->write( me->request_tools( EXPORTING i_t_tools = VALUE #( ( class_name = 'YCL_aai_DATA_ELEMENT_TOOLS'
-*                                                                    method_name = 'CREATE' ) ) ) ).
-
-  ENDMETHOD.
-
 
   METHOD constructor.
 

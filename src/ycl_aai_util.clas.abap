@@ -4,8 +4,6 @@ CLASS ycl_aai_util DEFINITION
 
   PUBLIC SECTION.
 
-    INTERFACES if_oo_adt_classrun.
-
     TYPES: BEGIN OF ty_importing_params_s,
              name        TYPE string,
              type        TYPE string,
@@ -923,50 +921,6 @@ CLASS ycl_aai_util IMPLEMENTATION.
   METHOD base64_decode.
 
     r_file_content = cl_http_utility=>decode_base64( encoded = i_file_content_base64 ).
-
-  ENDMETHOD.
-
-  METHOD if_oo_adt_classrun~main.
-
-    "out->write( me->get_mime_type( 'test.png' ) ).
-
-*    me->get_method_parameters(
-*      EXPORTING
-*        i_class_name         = 'YCL_AAI_UTIL'
-*        i_method_name        = 'GET_METHOD_PARAMETERS'
-*        i_parameter_kind     = 'I'
-*      IMPORTING
-*        e_t_importing_params = DATA(lt_importing_params)
-**        e_t_exporting_params = DATA(lt_exporting_params)
-*        e_t_components       = DATA(lt_components)
-*    ).
-*
-*    LOOP AT lt_importing_params ASSIGNING FIELD-SYMBOL(<ls_importing_param>).
-*      out->write( <ls_importing_param>-name ).
-*    ENDLOOP.
-*
-*    LOOP AT lt_components ASSIGNING FIELD-SYMBOL(<ls_component>).
-*      out->write( <ls_component>-name ).
-*    ENDLOOP.
-
-*    me->get_method_parameters(
-*      EXPORTING
-*        i_class_name         = 'YCL_AAI_UTIL'
-*        i_method_name        = 'GET_METHOD_PARAMETERS'
-*        i_parameter_kind     = 'E'
-*      IMPORTING
-**        e_t_importing_params = DATA(lt_importing_params)
-*        e_t_exporting_params = DATA(lt_exporting_params)
-*        e_t_components       = lt_components
-*    ).
-*
-*    LOOP AT lt_exporting_params ASSIGNING FIELD-SYMBOL(<ls_exporting_param>).
-*      out->write( <ls_exporting_param>-name ).
-*    ENDLOOP.
-*
-*    LOOP AT lt_components ASSIGNING <ls_component>.
-*      out->write( <ls_component>-name ).
-*    ENDLOOP.
 
   ENDMETHOD.
 

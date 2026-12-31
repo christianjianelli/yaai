@@ -14,8 +14,6 @@ CLASS ycl_aai_rag_tools DEFINITION
 
            ty_doc_t TYPE STANDARD TABLE OF ty_doc_s WITH EMPTY KEY.
 
-    INTERFACES if_oo_adt_classrun.
-
     INTERFACES yif_aai_rag_tools.
 
     ALIASES: get_documentation FOR yif_aai_rag_tools~get_documentation,
@@ -166,26 +164,6 @@ CLASS ycl_aai_rag_tools IMPLEMENTATION.
         compress = abap_false
         pretty_name = /ui2/cl_json=>pretty_mode-low_case
     ).
-
-  ENDMETHOD.
-
-  METHOD if_oo_adt_classrun~main.
-
-*    me->_o_agent = NEW ycl_aai_agent(
-*      i_agent_id = CONV #( 'C6111BEC04B71FE0B9DFCCB09425F70E' )
-*    ).
-*
-*    out->write( me->get_list_of_documents( ) ).
-*
-*    out->write( me->get_documentation( CONV #( '96BEA4B5DF531FD0B9DFBF81343EBF7A' ) ) ).
-
-
-    out->write( me->update_documentation(
-      EXPORTING
-        i_id          = 'AE33CAD4D4B61FE0BFD0963F147A65C5'
-        i_content     = 'Here goes some appended content ...'
-        i_append      = abap_true
-    ) ).
 
   ENDMETHOD.
 

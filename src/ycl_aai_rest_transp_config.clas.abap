@@ -5,8 +5,6 @@ CLASS ycl_aai_rest_transp_config DEFINITION INHERITING FROM ycl_aai_rest_base
 
   PUBLIC SECTION.
 
-    INTERFACES if_oo_adt_classrun.
-
     TYPES: BEGIN OF ty_request_s,
              entity    TYPE string,
              transport TYPE string,
@@ -1004,43 +1002,6 @@ CLASS ycl_aai_rest_transp_config IMPLEMENTATION.
         ch_response-error = lo_ex->get_text( ).
 
     ENDTRY.
-
-  ENDMETHOD.
-
-  METHOD if_oo_adt_classrun~main.
-
-    DATA ls_response TYPE ty_response_s.
-
-    DATA(l_apis) = abap_false.
-    DATA(l_api) = abap_true.
-
-    CASE abap_true.
-
-      WHEN l_apis.
-
-        me->_add_apis_to_transport(
-          EXPORTING
-            i_transport = 'NPLK900153'
-          CHANGING
-            ch_response = ls_response
-        ).
-
-        out->write( ls_response ).
-
-      WHEN l_api.
-
-        me->_add_api_to_transport(
-          EXPORTING
-            i_api       = 'OPENAI'
-            i_transport = 'NPLK900153'
-          CHANGING
-            ch_response = ls_response
-        ).
-
-        out->write( ls_response ).
-
-    ENDCASE.
-
 
   ENDMETHOD.
 
