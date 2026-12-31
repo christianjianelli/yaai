@@ -41,11 +41,12 @@ INTERFACE yif_aai_ollama
          END OF ty_options_s,
 
          BEGIN OF ty_ollama_generate_request_s,
-           model   TYPE string,
-           prompt  TYPE string,
-           system  TYPE string,
-           stream  TYPE abap_bool,
-           options TYPE ty_options_s,
+           model      TYPE string,
+           prompt     TYPE string,
+           system     TYPE string,
+           stream     TYPE abap_bool,
+           options    TYPE ty_options_s,
+           keep_alive TYPE string,
          END OF ty_ollama_generate_request_s,
 
          BEGIN OF ty_ollama_chat_request_s,
@@ -59,9 +60,10 @@ INTERFACE yif_aai_ollama
          END OF ty_ollama_chat_request_s,
 
          BEGIN OF ty_ollama_generate_response_s,
-           model    TYPE string,
-           response TYPE string,
-           error    TYPE string,
+           model       TYPE string,
+           response    TYPE string,
+           error       TYPE string,
+           done_reason TYPE string,
          END OF ty_ollama_generate_response_s,
 
          BEGIN OF ty_ollama_chat_response_s,

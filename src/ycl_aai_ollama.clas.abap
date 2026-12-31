@@ -947,13 +947,22 @@ CLASS ycl_aai_ollama IMPLEMENTATION.
 
       DATA(lo_aai_util) = NEW ycl_aai_util( ).
 
+      CLEAR me->_ollama_generate_response_s.
+
       DATA(l_json) = lo_aai_util->serialize( i_data = VALUE yif_aai_ollama~ty_ollama_generate_request_s( model = me->_model
                                                                                                          prompt = i_message
-                                                                                                         stream = abap_false ) ).
+                                                                                                         system = me->_system_instructions
+                                                                                                         stream = abap_false
+                                                                                                         options = VALUE #( temperature = me->_temperature
+                                                                                                                            num_ctx = me->_num_ctx
+                                                                                                                            think = me->_reasoning_effort )
+                                                                                                         keep_alive = me->_keep_alive ) ).
 
       me->_o_connection->set_body( l_json ).
 
       FREE l_json.
+
+      RAISE EVENT on_message_send.
 
       me->_o_connection->do_receive(
         IMPORTING
@@ -981,6 +990,8 @@ CLASS ycl_aai_ollama IMPLEMENTATION.
 
       ELSE.
 
+        RAISE EVENT on_response_received.
+
         lo_aai_util->deserialize(
           EXPORTING
             i_json = l_json
@@ -989,6 +1000,39 @@ CLASS ycl_aai_ollama IMPLEMENTATION.
         ).
 
         e_response = me->_ollama_generate_response_s-response.
+
+        DATA l_error TYPE string.
+
+        IF me->_ollama_generate_response_s IS INITIAL.
+
+          MESSAGE e020(yaai) INTO l_error.
+
+        ELSEIF me->_ollama_generate_response_s-error IS NOT INITIAL.
+
+          l_error = me->_ollama_generate_response_s-error.
+
+        ELSEIF me->_ollama_generate_response_s-done_reason = 'length' OR e_response IS INITIAL.
+
+          " The answer was cut off or it has no text
+          MESSAGE ID 'YAAI' TYPE 'S' NUMBER '024'
+            WITH me->_ollama_generate_response_s-done_reason
+            INTO l_error.
+
+        ENDIF.
+
+        IF l_error IS NOT INITIAL.
+
+          IF e_response IS INITIAL.
+            e_response = l_error.
+          ELSE.
+            e_response = |{ e_response }{ cl_abap_char_utilities=>newline }{ l_error }|.
+          ENDIF.
+
+          RAISE EVENT on_message_failed
+            EXPORTING
+              error_text = l_error.
+
+        ENDIF.
 
       ENDIF.
 
