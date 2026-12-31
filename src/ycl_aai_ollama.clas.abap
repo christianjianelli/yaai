@@ -59,7 +59,6 @@ CLASS ycl_aai_ollama DEFINITION
           _max_tool_calls             TYPE i,
           _think                      TYPE abap_bool,
           _keep_alive                 TYPE string,
-          _reasoning_effort           TYPE string,
           _system_instructions        TYPE string,
           _ollama_chat_response_s     TYPE yif_aai_ollama~ty_ollama_chat_response_s,
           _ollama_generate_response_s TYPE yif_aai_ollama~ty_ollama_generate_response_s,
@@ -118,8 +117,6 @@ CLASS ycl_aai_ollama IMPLEMENTATION.
     ENDIF.
 
     me->_temperature = 1.
-
-    me->_reasoning_effort = yif_aai_ollama~mc_reasoning_effort_low.
 
     me->_think = abap_false.
 
@@ -499,8 +496,7 @@ CLASS ycl_aai_ollama IMPLEMENTATION.
 
         DATA(l_json) = lo_aai_util->serialize( i_data = VALUE yif_aai_ollama~ty_ollama_chat_request_s( model = me->_model
                                                                                                        options = VALUE #( temperature = me->_temperature
-                                                                                                                          num_ctx = me->_num_ctx
-                                                                                                                          think = me->_reasoning_effort )
+                                                                                                                          num_ctx = me->_num_ctx )
                                                                                                        messages = me->_t_chat_messages
                                                                                                        think = me->_think
                                                                                                        keep_alive = me->_keep_alive
@@ -954,8 +950,7 @@ CLASS ycl_aai_ollama IMPLEMENTATION.
                                                                                                          system = me->_system_instructions
                                                                                                          stream = abap_false
                                                                                                          options = VALUE #( temperature = me->_temperature
-                                                                                                                            num_ctx = me->_num_ctx
-                                                                                                                            think = me->_reasoning_effort )
+                                                                                                                            num_ctx = me->_num_ctx )
                                                                                                          keep_alive = me->_keep_alive ) ).
 
       me->_o_connection->set_body( l_json ).
@@ -1234,12 +1229,6 @@ CLASS ycl_aai_ollama IMPLEMENTATION.
       ENDIF.
 
       me->_think = ls_model-think.
-
-      IF ls_model-reasoning IS NOT INITIAL.
-
-        me->_reasoning_effort = ls_model-reasoning.
-
-      ENDIF.
 
     ENDIF.
 

@@ -36,7 +36,6 @@ INTERFACE yif_aai_ollama
 
   TYPES: BEGIN OF ty_options_s,
            temperature TYPE p LENGTH 2 DECIMALS 1,
-           think       TYPE yde_aai_reasoning_effort,
            num_ctx     TYPE i,
          END OF ty_options_s,
 
@@ -91,13 +90,10 @@ INTERFACE yif_aai_ollama
            error             TYPE string,
          END OF ty_ollama_embed_response_s.
 
-  CONSTANTS: mc_system                  TYPE string VALUE 'system' ##NO_TEXT,
-             mc_user                    TYPE string VALUE 'user' ##NO_TEXT,
-             mc_assistant               TYPE string VALUE 'assistant' ##NO_TEXT,
-             mc_tool                    TYPE string VALUE 'tool' ##NO_TEXT,
-             mc_reasoning_effort_low    TYPE yde_aai_reasoning_effort VALUE 'low' ##NO_TEXT,
-             mc_reasoning_effort_medium TYPE yde_aai_reasoning_effort VALUE 'medium' ##NO_TEXT,
-             mc_reasoning_effort_high   TYPE yde_aai_reasoning_effort VALUE 'high' ##NO_TEXT.
+  CONSTANTS: mc_system    TYPE string VALUE 'system' ##NO_TEXT,
+             mc_user      TYPE string VALUE 'user' ##NO_TEXT,
+             mc_assistant TYPE string VALUE 'assistant' ##NO_TEXT,
+             mc_tool      TYPE string VALUE 'tool' ##NO_TEXT.
 
   DATA: mo_function_calling TYPE REF TO yif_aai_func_call_ollama READ-ONLY,
         mo_agent            TYPE REF TO yif_aai_agent READ-ONLY.
