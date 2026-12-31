@@ -22,7 +22,7 @@ CLASS ycl_aai_basic_setup IMPLEMENTATION.
                                            ( id = 'ANTHROPIC' base_url = 'https://api.anthropic.com' )
                                            ( id = 'GOOGLE' base_url = 'https://generativelanguage.googleapis.com' )
                                            ( id = 'MISTRAL' base_url = 'https://api.mistral.ai' )
-                                           ( id = 'OLLAMA' base_url = 'http://192.168.1.173:11434' )
+                                           ( id = 'OLLAMA' base_url = 'http://localhost:11434' )
                                            ( id = 'SAP_AI_CORE' base_url = 'https://your-deployment_url' )
                                            ( id = 'DEEPSEEK' base_url = 'https://api.deepseek.com' )
                                            ( id = 'MOONSHOT' base_url = 'https://api.moonshot.ai' ) ) ) ACCEPTING DUPLICATE KEYS.
@@ -73,7 +73,7 @@ CLASS ycl_aai_basic_setup IMPLEMENTATION.
 
                                             ( class_name = 'YCL_AAI_RAG_TOOLS'
                                               method_name = 'UPDATE_DOCUMENTATION'
-                                              description = 'Use this tool to create a documentation.' )
+                                              description = 'Use this tool to update a documentation.' )
 
                                             ( class_name = 'YCL_AAI_PLANNING_TOOLS'
                                               method_name = 'CREATE_PLAN'
