@@ -112,5 +112,5 @@ START-OF-SELECTION.
 ## Notes
 
 - The system instructions should be set before generating messages. You can update them at any time to change the assistant's behavior for subsequent requests.
-- System instructions are typically included as the first message in the conversation context with the role "system".
+- System instructions are sent as the first message in the conversation, with the role "developer" (Responses API) or "system" (Chat Completions API).
 - You can use [Prompt Templates](../prompt_templates.md) to generate dynamic or reusable system instructions.

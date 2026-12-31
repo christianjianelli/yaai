@@ -52,7 +52,7 @@ As of version 1.2.3, the ABAP AI tools function calling feature allows you to de
 REPORT yaai_r_simple_func_call_google.
 
 PARAMETERS: p_prompt TYPE c LENGTH 200 LOWER CASE OBLIGATORY,
-            p_model  TYPE c LENGTH 30 LOWER CASE OBLIGATORY DEFAULT 'gemini-2.5-flash',
+            p_model  TYPE c LENGTH 30 LOWER CASE OBLIGATORY DEFAULT 'gemini-3.5-flash',
             p_tempe  TYPE p LENGTH 2 DECIMALS 1 DEFAULT 1.
 
 CLASS lcl_app DEFINITION.
