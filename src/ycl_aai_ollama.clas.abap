@@ -67,6 +67,8 @@ CLASS ycl_aai_ollama DEFINITION
 
     METHODS _load_agent_settings.
 
+    METHODS _load_context_length.
+
     METHODS _get_files
       IMPORTING
         i_t_files     TYPE ytt_aai_files
@@ -122,7 +124,10 @@ CLASS ycl_aai_ollama IMPLEMENTATION.
 
     me->_keep_alive = '10m'.
 
-    me->_num_ctx = 4096.
+    me->_num_ctx = 8192.
+
+    "The optional parameter YAAI_OLLAMA_CONTEXT_LENGTH overwrites the default (me->_num_ctx = 8192)
+    me->_load_context_length( ).
 
     me->_max_tool_calls = 10.
 
@@ -1244,6 +1249,40 @@ CLASS ycl_aai_ollama IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD _load_context_length.
+
+    DATA l_context_length TYPE i.
+
+    "Optional context length parameter
+    SELECT SINGLE low FROM tvarvc
+      WHERE name = 'YAAI_OLLAMA_CONTEXT_LENGTH'
+        AND type = 'P'
+        AND numb = '0000'
+       INTO @DATA(l_low).
+
+    IF sy-subrc <> 0.
+      RETURN.
+    ENDIF.
+
+    IF NOT l_low CO ' 0123456789'.
+      RETURN.
+    ENDIF.
+
+    TRY.
+
+        l_context_length = l_low.
+
+      CATCH cx_sy_conversion_no_number
+            cx_sy_conversion_error ##NO_HANDLER.
+        "Invalid value: keep the default
+        RETURN.
+    ENDTRY.
+
+    IF l_context_length > 0.
+      me->_num_ctx = l_context_length.
+    ENDIF.
+
+  ENDMETHOD.
 
   METHOD _log.
 
