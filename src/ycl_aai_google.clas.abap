@@ -605,6 +605,11 @@ CLASS ycl_aai_google IMPLEMENTATION.
 
           MESSAGE e020(yaai) INTO e_response.
 
+          IF e_t_response IS REQUESTED.
+            APPEND INITIAL LINE TO e_t_response ASSIGNING <l_response>.
+            <l_response> = e_response.
+          ENDIF.
+
           APPEND INITIAL LINE TO me->_t_chat_messages ASSIGNING <ls_msg>.
 
           <ls_msg> = VALUE #( role = yif_aai_google=>mc_role_model
@@ -629,6 +634,11 @@ CLASS ycl_aai_google IMPLEMENTATION.
         IF ls_response-error IS NOT INITIAL.
 
           e_response = |Error! code: { ls_response-error-code }, message: { ls_response-error-message }, status: { ls_response-error-status }|.
+
+          IF e_t_response IS REQUESTED.
+            APPEND INITIAL LINE TO e_t_response ASSIGNING <l_response>.
+            <l_response> = e_response.
+          ENDIF.
 
           APPEND INITIAL LINE TO me->_t_chat_messages ASSIGNING <ls_msg>.
 
