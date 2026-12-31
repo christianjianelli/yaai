@@ -1107,6 +1107,11 @@ CLASS ycl_aai_anthropic IMPLEMENTATION.
             CONTINUE.
           ENDIF.
 
+          " The images and files were already added in a previous request
+          IF ls_tool_result-content CP '[*'.
+            CONTINUE.
+          ENDIF.
+
           CLEAR ls_text_block.
 
           ls_text_block = VALUE yif_aai_anthropic~ty_text_block_param_s( type = 'text' text = ls_tool_result-content ).
