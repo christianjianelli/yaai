@@ -229,6 +229,11 @@ CLASS ycl_aai_agent_task_tools IMPLEMENTATION.
     LOOP AT i_t_flow ASSIGNING <ls_node>
       WHERE previous_task_id IS NOT INITIAL.
 
+      "Ignore predecessors that are not in the list"
+      IF NOT line_exists( lt_indegree[ task_id = <ls_node>-previous_task_id ] ).
+        CONTINUE.
+      ENDIF.
+
       ASSIGN lt_indegree[ task_id = <ls_node>-task_id ] TO FIELD-SYMBOL(<ls_deg>).
 
       IF sy-subrc = 0.
@@ -253,8 +258,13 @@ CLASS ycl_aai_agent_task_tools IMPLEMENTATION.
 
       DELETE lt_queue INDEX 1.
 
-      "Append to sorted result"
-      APPEND i_t_flow[ task_id = l_current ] TO r_t_flow.
+      "Append to sorted result (one line for each predecessor)"
+      LOOP AT i_t_flow ASSIGNING <ls_node>
+        WHERE task_id = l_current.
+
+        APPEND <ls_node> TO r_t_flow.
+
+      ENDLOOP.
 
       "Find all successors of current task and decrement their in-degree"
       LOOP AT i_t_flow ASSIGNING <ls_node>
