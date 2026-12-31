@@ -28,6 +28,10 @@ Legend
 * Bugfix: Anthropic, the content of text files was sent as Base64 instead of plain text
 * Bugfix: Anthropic, connection errors were not stored in the chat and on_message_failed was not raised
 * Bugfix: Anthropic, the tokens of answers with only a tool call were not stored
+* Bugfix: Google, incomplete, blocked or empty answers were not reported
+* Bugfix: Google, only the last text of an answer with more than one text was returned
+* Bugfix: Google, the chat method did not return e_failed
+* Bugfix: Google, LLM answers and tool calls were stored without the async task id
 * Bugfix: OpenAI audio transcription, errors were ignored and the caller got an empty text
 ! OpenAI audio transcription: the model and the file type (MIME type) are now mandatory parameters
 
