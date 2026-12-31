@@ -42,6 +42,11 @@ CLASS ycl_aai_planning_tools IMPLEMENTATION.
 
     CLEAR r_response.
 
+    IF me->_o_agent IS NOT BOUND.
+      r_response = 'Plans are only available in chats with an agent.'.
+      RETURN.
+    ENDIF.
+
     IF i_plan IS INITIAL.
       r_response = 'The plan content is mandatory.'.
       RETURN.
@@ -97,6 +102,11 @@ CLASS ycl_aai_planning_tools IMPLEMENTATION.
 
     CLEAR r_response.
 
+    IF me->_o_agent IS NOT BOUND.
+      r_response = 'Plans are only available in chats with an agent.'.
+      RETURN.
+    ENDIF.
+
     SELECT SINGLE id, chat_id, rag_id
       FROM yaai_agent_plan
       WHERE id = @me->_o_agent->m_agent_id
@@ -131,6 +141,11 @@ CLASS ycl_aai_planning_tools IMPLEMENTATION.
   METHOD update_plan.
 
     CLEAR r_response.
+
+    IF me->_o_agent IS NOT BOUND.
+      r_response = 'Plans are only available in chats with an agent.'.
+      RETURN.
+    ENDIF.
 
     SELECT SINGLE id, chat_id, rag_id
       FROM yaai_agent_plan
@@ -187,6 +202,11 @@ CLASS ycl_aai_planning_tools IMPLEMENTATION.
   METHOD delete_plan.
 
     CLEAR r_response.
+
+    IF me->_o_agent IS NOT BOUND.
+      r_response = 'Plans are only available in chats with an agent.'.
+      RETURN.
+    ENDIF.
 
     SELECT SINGLE id, chat_id, rag_id
       FROM yaai_agent_plan
