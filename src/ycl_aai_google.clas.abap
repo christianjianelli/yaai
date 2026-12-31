@@ -78,10 +78,11 @@ CLASS ycl_aai_google DEFINITION
 
     METHODS _append_to_history
       IMPORTING
-        i_s_response TYPE yif_aai_google~ty_contents_response_s
-        i_tokens     TYPE i OPTIONAL
+        i_s_response    TYPE yif_aai_google~ty_contents_response_s
+        i_tokens        TYPE i OPTIONAL
+        i_async_task_id TYPE csequence OPTIONAL
       EXPORTING
-        e_seqno      TYPE i.
+        e_seqno         TYPE i.
 
 ENDCLASS.
 
@@ -656,7 +657,8 @@ CLASS ycl_aai_google IMPLEMENTATION.
 
           "Add LLM response to the chat history
           me->_append_to_history( i_s_response = <ls_candidates>-content
-                                  i_tokens = ls_response-usage_metadata-total_token_count ).
+                                  i_tokens = ls_response-usage_metadata-total_token_count
+                                  i_async_task_id = i_async_task_id ).
 
           LOOP AT <ls_candidates>-content-parts ASSIGNING FIELD-SYMBOL(<ls_parts>).
 
@@ -751,6 +753,7 @@ CLASS ycl_aai_google IMPLEMENTATION.
                 i_s_response = VALUE #( parts = VALUE #( ( function_response = VALUE #( name = <ls_parts>-functioncall-name
                                                                                         response = l_tool_response )
                 ) ) role = yif_aai_google=>mc_role_user )
+                i_async_task_id = i_async_task_id
               IMPORTING
                 e_seqno = l_seqno_db
             ).
@@ -1124,6 +1127,7 @@ CLASS ycl_aai_google IMPLEMENTATION.
         EXPORTING
           i_data = ls_contents
           i_tokens = i_tokens
+          i_async_task_id = i_async_task_id
           i_model = CONV #( me->_model )
         IMPORTING
           e_seqno = e_seqno ).
