@@ -56,7 +56,8 @@ INTERFACE yif_aai_google
          END OF ty_contents_response_s,
 
          BEGIN OF ty_candidates_s,
-           content TYPE ty_contents_response_s,
+           content       TYPE ty_contents_response_s,
+           finish_reason TYPE string,
          END OF ty_candidates_s,
 
          BEGIN OF ty_system_instruction_s,
@@ -124,10 +125,15 @@ INTERFACE yif_aai_google
            total_token_count TYPE i,
          END OF ty_usage_metadata_s,
 
+         BEGIN OF ty_prompt_feedback_s,
+           block_reason TYPE string,
+         END OF ty_prompt_feedback_s,
+
          BEGIN OF ty_google_generate_response_s,
-           candidates     TYPE ty_candidates_t,
-           error          TYPE ty_error_s,
-           usage_metadata TYPE ty_usage_metadata_s,
+           candidates      TYPE ty_candidates_t,
+           error           TYPE ty_error_s,
+           usage_metadata  TYPE ty_usage_metadata_s,
+           prompt_feedback TYPE ty_prompt_feedback_s,
          END OF ty_google_generate_response_s.
 
   CONSTANTS: mc_role_system TYPE string VALUE 'system' ##NO_TEXT,

@@ -272,8 +272,9 @@ CLASS ycl_aai_google IMPLEMENTATION.
         i_o_prompt      = i_o_prompt
         i_o_agent       = i_o_agent
       IMPORTING
-        e_response   = e_response
-        e_t_response = e_t_response
+        e_response      = e_response
+        e_failed        = e_failed
+        e_t_response    = e_t_response
     ).
 
   ENDMETHOD.
@@ -589,6 +590,8 @@ CLASS ycl_aai_google IMPLEMENTATION.
 
         ENDIF.
 
+        CLEAR ls_response.
+
         lo_aai_util->deserialize(
           EXPORTING
             i_json       = l_json
@@ -645,19 +648,22 @@ CLASS ycl_aai_google IMPLEMENTATION.
 
         ENDIF.
 
+        CLEAR e_response.
+
+        DATA(l_function_call) = abap_false.
+
         LOOP AT ls_response-candidates ASSIGNING FIELD-SYMBOL(<ls_candidates>).
 
           "Add LLM response to the chat history
           me->_append_to_history( i_s_response = <ls_candidates>-content
                                   i_tokens = ls_response-usage_metadata-total_token_count ).
 
-          DATA(l_function_call) = abap_false.
-
           LOOP AT <ls_candidates>-content-parts ASSIGNING FIELD-SYMBOL(<ls_parts>).
 
             IF <ls_parts>-functioncall IS INITIAL.
 
-              e_response = <ls_parts>-text.
+              " The answer can have more than one text
+              e_response = e_response && <ls_parts>-text.
 
               CONTINUE.
 
@@ -801,6 +807,51 @@ CLASS ycl_aai_google IMPLEMENTATION.
           ENDLOOP.
 
         ENDLOOP.
+
+        IF l_function_call = abap_false.
+
+          DATA(l_finish_reason) = VALUE string( ls_response-candidates[ 1 ]-finish_reason OPTIONAL ).
+
+          IF l_finish_reason IS INITIAL.
+            l_finish_reason = ls_response-prompt_feedback-block_reason.
+          ENDIF.
+
+          " The answer was cut off or blocked, or it has no text and no tool call
+          IF l_finish_reason <> 'STOP' OR e_response IS INITIAL.
+
+            MESSAGE ID 'YAAI' TYPE 'S' NUMBER '024'
+              WITH l_finish_reason
+              INTO DATA(l_incomplete).
+
+            " With a text, the tokens were already stored with it
+            DATA(l_tokens) = COND i( WHEN e_response IS INITIAL
+                                     THEN ls_response-usage_metadata-total_token_count ).
+
+            IF e_response IS INITIAL.
+              e_response = l_incomplete.
+            ELSE.
+              e_response = |{ e_response }{ cl_abap_char_utilities=>newline }{ l_incomplete }|.
+            ENDIF.
+
+            APPEND INITIAL LINE TO me->_t_chat_messages ASSIGNING <ls_msg>.
+
+            <ls_msg> = VALUE #( role = yif_aai_google=>mc_role_model
+                                parts = VALUE #( ( '{"text": ' && lo_aai_util->serialize( l_incomplete ) && '}' ) ) ).
+
+            IF me->_o_persistence IS BOUND.
+              me->_o_persistence->persist_message( i_data = <ls_msg>
+                                                   i_tokens = l_tokens
+                                                   i_async_task_id = i_async_task_id
+                                                   i_model = CONV #( me->_model ) ).
+            ENDIF.
+
+            RAISE EVENT on_message_failed
+              EXPORTING
+                error_text = l_incomplete.
+
+          ENDIF.
+
+        ENDIF.
 
         IF l_function_call = abap_true.
 
@@ -1056,6 +1107,10 @@ CLASS ycl_aai_google IMPLEMENTATION.
       ENDDO.
 
     ENDLOOP.
+
+    IF l_json_parts IS INITIAL.
+      RETURN.
+    ENDIF.
 
     APPEND l_json_parts TO ls_contents-parts.
 
