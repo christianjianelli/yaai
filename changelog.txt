@@ -35,6 +35,9 @@ Legend
 * Bugfix: Google, e_t_response was empty when the API returned an error or an empty response
 * Bugfix: e_failed was not set when the connection could not be created, for example when the API is disabled
 * Bugfix: Ollama, connection errors in the generate and embed methods were not reported
+* Bugfix: Ollama, the answer was added twice to the chat history in memory
+* Bugfix: Ollama, an empty response was not returned as an error and an empty answer was stored
+* Bugfix: Ollama, the user message of a prompt template was not stored in the chat
 * Bugfix: OpenAI audio transcription, errors were ignored and the caller got an empty text
 ! OpenAI audio transcription: the model and the file type (MIME type) are now mandatory parameters
 
