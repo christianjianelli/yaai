@@ -41,6 +41,7 @@ Legend
 * Bugfix: Ollama, the agent passed to the chat method was ignored
 * Bugfix: Ollama, the events on_message_send and on_response_received were not raised
 * Bugfix: Ollama, a chat blocked during tool calls was not stopped
+* Bugfix: Ollama, cut off or empty answers were not reported
 * Bugfix: OpenAI audio transcription, errors were ignored and the caller got an empty text
 ! OpenAI audio transcription: the model and the file type (MIME type) are now mandatory parameters
 
