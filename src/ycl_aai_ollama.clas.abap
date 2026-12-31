@@ -358,7 +358,7 @@ CLASS ycl_aai_ollama IMPLEMENTATION.
 
     APPEND INITIAL LINE TO me->_t_chat_messages ASSIGNING <ls_msg>.
 
-    <ls_msg> = VALUE #( role = yif_aai_ollama=>mc_user content = i_message ).
+    <ls_msg> = VALUE #( role = yif_aai_ollama=>mc_user content = l_message ).
 
     IF l_prompt IS NOT INITIAL.
 
@@ -555,6 +555,8 @@ CLASS ycl_aai_ollama IMPLEMENTATION.
             EXPORTING
               error_text = e_response.
 
+          EXIT.
+
         ENDIF.
 
         IF me->_ollama_chat_response_s-message-tool_calls[] IS NOT INITIAL AND me->mo_function_calling IS BOUND.
@@ -744,8 +746,6 @@ CLASS ycl_aai_ollama IMPLEMENTATION.
           EXIT.
 
         ENDIF.
-
-        APPEND me->_ollama_chat_response_s-message TO me->_t_chat_messages.
 
         APPEND INITIAL LINE TO me->_t_chat_messages ASSIGNING <ls_msg>.
 
