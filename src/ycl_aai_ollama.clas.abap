@@ -293,6 +293,14 @@ CLASS ycl_aai_ollama IMPLEMENTATION.
 
     ENDIF.
 
+    IF i_o_agent IS BOUND AND me->mo_agent IS NOT BOUND.
+
+      me->mo_agent = i_o_agent.
+
+      me->_load_agent_settings( ).
+
+    ENDIF.
+
     IF me->_t_chat_messages IS INITIAL.
 
       IF me->_system_instructions IS NOT INITIAL.
@@ -466,6 +474,12 @@ CLASS ycl_aai_ollama IMPLEMENTATION.
 
       DATA(l_tool_calls) = sy-index.
 
+      IF me->_o_persistence IS BOUND AND
+         me->_o_persistence->is_chat_blocked( ).
+        RAISE EVENT on_chat_is_blocked.
+        EXIT.
+      ENDIF.
+
       IF me->_o_connection->create_connection( i_endpoint = yif_aai_const=>c_ollama_chat_endpoint ).
 
         FREE me->_ollama_chat_response_s.
@@ -491,6 +505,8 @@ CLASS ycl_aai_ollama IMPLEMENTATION.
         me->_o_connection->set_body( l_json ).
 
         FREE l_json.
+
+        RAISE EVENT on_message_send.
 
         me->_o_connection->do_receive(
           IMPORTING
@@ -528,6 +544,8 @@ CLASS ycl_aai_ollama IMPLEMENTATION.
           EXIT.
 
         ENDIF.
+
+        RAISE EVENT on_response_received.
 
         lo_aai_util->deserialize(
           EXPORTING
