@@ -888,12 +888,12 @@ CLASS ycl_aai_anthropic IMPLEMENTATION.
 
             APPEND INITIAL LINE TO me->_t_chat_messages ASSIGNING <ls_msg>.
 
-            <ls_msg> = VALUE #( role = 'user' ).
-
             "The maximum number of tool calls allowed has been reached.
-            MESSAGE ID 'YAAI' TYPE 'S' NUMBER '017' INTO <ls_msg>-content.
+            MESSAGE ID 'YAAI' TYPE 'S' NUMBER '017' INTO DATA(l_limit_reached).
 
-            <ls_msg>-content = lo_aai_util->serialize( i_data = <ls_msg>-content ).
+            "The content has the type json, so the text must be serialized from a string
+            <ls_msg> = VALUE #( role = 'user'
+                                content = lo_aai_util->serialize( i_data = l_limit_reached ) ).
 
             IF me->_o_persistence IS BOUND.
               me->_o_persistence->persist_message( i_data = <ls_msg>

@@ -78,7 +78,7 @@ CLASS ycl_aai_rag_db IMPLEMENTATION.
     me->convert_file_content(
       EXPORTING
         i_id         = ls_aai_rag-id
-        i_filename   = CONV #( i_filename )
+        i_filename   = CONV #( ls_aai_rag-filename )
         i_content    = i_content
       IMPORTING
         e_t_rag_data = DATA(lt_aai_rag_data)
@@ -170,6 +170,7 @@ CLASS ycl_aai_rag_db IMPLEMENTATION.
     ).
 
     IF sy-subrc <> 0.
+      e_error = |Error while reading the content of the document { ls_rag-id }|.
       RETURN.
     ENDIF.
 
@@ -185,6 +186,7 @@ CLASS ycl_aai_rag_db IMPLEMENTATION.
     ).
 
     IF sy-subrc <> 0.
+      e_error = |Error while reading the content of the document { ls_rag-id }|.
       RETURN.
     ENDIF.
 
@@ -264,7 +266,13 @@ CLASS ycl_aai_rag_db IMPLEMENTATION.
           i_id      = ls_rag-id
         IMPORTING
           e_content = DATA(l_content)
+          e_error   = e_error
       ).
+
+      "Do not replace the document if the current content cannot be read
+      IF e_error IS NOT INITIAL.
+        RETURN.
+      ENDIF.
 
       l_content = l_content && cl_abap_char_utilities=>cr_lf && i_content.
 

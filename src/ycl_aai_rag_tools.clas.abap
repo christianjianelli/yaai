@@ -83,8 +83,13 @@ CLASS ycl_aai_rag_tools IMPLEMENTATION.
       EXPORTING
         i_id = CONV #( i_id )
       IMPORTING
-        e_content  = r_response
+        e_content = r_response
+        e_error   = DATA(l_error)
     ).
+
+    IF l_error IS NOT INITIAL.
+      r_response = |Error: { l_error }|.
+    ENDIF.
 
   ENDMETHOD.
 
