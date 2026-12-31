@@ -45,6 +45,10 @@ Optionally, create a parameter in TVARVC (type `P`) to define how many seconds t
 
 Without this parameter, the timeout of the SAP instance applies. The parameter is also used when the base URL comes from the table `YAAI_API`. See [Connection object](connection.md) for more information.
 
+### Ollama Context Length
+
+Optionally, create the parameter `YAAI_OLLAMA_CONTEXT_LENGTH` in TVARVC (type `P`) to define the context length in tokens, for example `16384`. Without this parameter, the context length is 8192. A larger context needs more memory on the Ollama server.
+
 ## SSL Setup
 
 To enable secure HTTPS connections to external APIs, you must import the relevant SSL certificates into your SAP system. This ensures that your ABAP system can establish trusted connections with services such as OpenAI or Google.
