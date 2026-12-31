@@ -747,6 +747,7 @@ CLASS ycl_aai_anthropic IMPLEMENTATION.
 
             IF me->_o_persistence IS BOUND.
               me->_o_persistence->persist_message( i_data = <ls_msg>
+                                                   i_tokens = l_tokens
                                                    i_async_task_id = i_async_task_id
                                                    i_model = CONV #( me->_model ) ).
             ENDIF.
@@ -911,10 +912,28 @@ CLASS ycl_aai_anthropic IMPLEMENTATION.
             e_error_text = e_response
         ).
 
-        IF e_t_response IS REQUESTED.
-          APPEND INITIAL LINE TO e_t_response ASSIGNING <l_response>.
-          <l_response> = e_response.
+        IF e_response IS NOT INITIAL.
+
+          APPEND INITIAL LINE TO me->_t_chat_messages ASSIGNING <ls_msg>.
+
+          <ls_msg> = VALUE #( role = 'assistant' content = lo_aai_util->serialize( i_data = e_response ) ).
+
+          IF me->_o_persistence IS BOUND.
+            me->_o_persistence->persist_message( i_data = <ls_msg>
+                                                 i_async_task_id = i_async_task_id
+                                                 i_model = CONV #( me->_model ) ).
+          ENDIF.
+
+          IF e_t_response IS REQUESTED.
+            APPEND INITIAL LINE TO e_t_response ASSIGNING <l_response>.
+            <l_response> = e_response.
+          ENDIF.
+
         ENDIF.
+
+        RAISE EVENT on_message_failed
+          EXPORTING
+            error_text = e_response.
 
         EXIT.
 
@@ -1312,8 +1331,30 @@ CLASS ycl_aai_anthropic IMPLEMENTATION.
 
         WHEN OTHERS.
 
+          DATA(l_file_data) = <ls_file>-content.
+
+          " Claude expects the content of text files as plain text, not as Base64
+          IF <ls_file>-file_type CP 'text/*'.
+
+            DATA(l_file_bin) = cl_http_utility=>decode_x_base64( encoded = <ls_file>-content ).
+
+            TRY.
+
+                l_file_data = cl_abap_codepage=>convert_from( l_file_bin ).
+
+              CATCH cx_root.
+
+                " The file isn't UTF-8, for example a CSV file saved by Excel
+                l_file_data = cl_abap_codepage=>convert_from( source      = l_file_bin
+                                                              codepage    = `iso-8859-1`
+                                                              ignore_cerr = abap_true ).
+
+            ENDTRY.
+
+          ENDIF.
+
           APPEND VALUE #( filename = <ls_file>-filename
-                          file_data = <ls_file>-content
+                          file_data = l_file_data
                           file_type = <ls_file>-file_type ) TO e_t_files.
 
       ENDCASE.
