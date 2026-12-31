@@ -19,7 +19,7 @@ INTERFACE yif_aai_rag_tools
               i_description     TYPE yde_aai_description OPTIONAL
               i_keywords        TYPE yde_aai_keywords OPTIONAL
               i_content         TYPE yde_aai_file_content_str
-              i_append          TYPE abap_bool DEFAULT abap_true
+              i_append          TYPE abap_bool
     RETURNING VALUE(r_response) TYPE yde_aai_response.
 
   METHODS get_list_of_documents

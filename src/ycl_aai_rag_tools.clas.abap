@@ -97,19 +97,35 @@ CLASS ycl_aai_rag_tools IMPLEMENTATION.
 
     CLEAR r_response.
 
+    DATA(l_id) = CONV yde_aai_id( i_id ).
     DATA(l_description) = i_description.
+    DATA(l_keywords) = i_keywords.
     DATA(l_file_content) = i_content.
+
+    "Keep the current description and keywords if no new ones were sent
+    SELECT SINGLE description, keywords
+      FROM yaai_rag
+      WHERE id = @l_id
+      INTO @DATA(ls_rag).
+
+    IF l_description IS INITIAL.
+      l_description = ls_rag-description.
+    ENDIF.
+
+    IF l_keywords IS INITIAL.
+      l_keywords = ls_rag-keywords.
+    ENDIF.
 
     NEW ycl_aai_rag_db( )->update(
       EXPORTING
-        i_id          = CONV #( i_id )
+        i_id          = l_id
         i_description = l_description
-        i_keywords    = i_keywords
+        i_keywords    = l_keywords
         i_content     = l_file_content
         i_append      = i_append
       IMPORTING
-        e_updated  = DATA(l_updated)
-        e_error  = DATA(l_error)
+        e_updated     = DATA(l_updated)
+        e_error       = DATA(l_error)
     ).
 
     IF l_updated = abap_true.
@@ -164,12 +180,12 @@ CLASS ycl_aai_rag_tools IMPLEMENTATION.
 *    out->write( me->get_documentation( CONV #( '96BEA4B5DF531FD0B9DFBF81343EBF7A' ) ) ).
 
 
-     out->write( me->update_documentation(
-       EXPORTING
-         i_id          = 'AE33CAD4D4B61FE0BFD0963F147A65C5'
-         i_content     = 'Here goes some appended content ...'
-         i_append      = abap_true
-     ) ).
+    out->write( me->update_documentation(
+      EXPORTING
+        i_id          = 'AE33CAD4D4B61FE0BFD0963F147A65C5'
+        i_content     = 'Here goes some appended content ...'
+        i_append      = abap_true
+    ) ).
 
   ENDMETHOD.
 

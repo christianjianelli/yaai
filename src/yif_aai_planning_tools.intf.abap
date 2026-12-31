@@ -14,7 +14,7 @@ INTERFACE yif_aai_planning_tools
     IMPORTING
               i_plan            TYPE string
               i_description     TYPE string OPTIONAL
-              i_append          TYPE abap_bool DEFAULT abap_true
+              i_append          TYPE abap_bool
     RETURNING VALUE(r_response) TYPE string.
 
   METHODS delete_plan

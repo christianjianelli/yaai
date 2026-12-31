@@ -148,11 +148,23 @@ CLASS ycl_aai_planning_tools IMPLEMENTATION.
       RETURN.
     ENDIF.
 
+    DATA(l_description) = i_description.
+
+    "Keep the current description if no new one was sent
+    IF l_description IS INITIAL.
+
+      SELECT SINGLE description
+        FROM yaai_rag
+        WHERE id = @ls_agent_plan-rag_id
+        INTO @l_description.
+
+    ENDIF.
+
     NEW ycl_aai_rag_db( )->update(
       EXPORTING
         i_id          = ls_agent_plan-rag_id
         i_content     = i_plan
-        i_description = i_description
+        i_description = l_description
         i_append      = i_append
       IMPORTING
         e_updated     = DATA(l_updated)
