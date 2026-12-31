@@ -746,10 +746,14 @@ CLASS ycl_aai_anthropic IMPLEMENTATION.
                                 content = '[' && lo_aai_util->serialize( i_data = CORRESPONDING yif_aai_anthropic~ty_chat_message_tool_use_s( <ls_content> ) ) && ']' ).
 
             IF me->_o_persistence IS BOUND.
+
               me->_o_persistence->persist_message( i_data = <ls_msg>
                                                    i_tokens = l_tokens
                                                    i_async_task_id = i_async_task_id
                                                    i_model = CONV #( me->_model ) ).
+
+              CLEAR l_tokens.
+
             ENDIF.
 
             " Tool call approval
