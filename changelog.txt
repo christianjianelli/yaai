@@ -13,6 +13,8 @@ Legend
 * Bugfix: prompt templates created from standard texts (SO10), long lines were broken
 * Prompt templates created from standard texts (SO10): new optional parameter e_failed
 * Bugfix: prompt templates, placeholders inside the inserted values (e.g. in the user message) were also replaced
+* Bugfix: async chat, the client got no error message when the task could not be started
+* Bugfix: async tasks, the end date and time of failed tasks were not stored
 
 2026-12-31
 -------------------
