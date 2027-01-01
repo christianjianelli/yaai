@@ -34,3 +34,18 @@ You can install the ABAP AI tools into your SAP system using abapGit.
   - Open the class `ycl_aai_basic_setup` in Eclipse and run it (press F9). This will populate the `YAAI_API`, `YAAI_MODEL`, and `YAAI_TOOL` tables.
 
 You have now successfully installed the `ABAP AI tools!`
+
+## Authorizations
+The REST services (`/sap/yaai/`), which are used by the Cockpit and by web applications, require the authorization object `YAAI_REST`:
+
+| Activity | Needed for |
+|---|---|
+| 01 | Create, including sending chat messages |
+| 02 | Change and delete, including approving tool calls and cancelling tasks |
+| 03 | Display |
+
+Users who chat through the REST services need all three activities. These activities also allow changes to the configuration, such as agents, tools and APIs.
+
+Chats, async tasks, logs and approvals are restricted to the user's own data.
+
+The MCP services require the authorization object `YAAI_MCP` instead.
