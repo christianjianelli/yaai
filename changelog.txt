@@ -17,6 +17,8 @@ Legend
 * Bugfix: async tasks, the end date and time of failed tasks were not stored
 * Bugfix: async chat, the task was finished instead of failed when the API returned an error or there was no answer
 * Bugfix: async chat, Ollama messages with a context were stored without the async task id
+* Bugfix: async chat, a connection error in a tool that calls an LLM set the whole task to failed
+* Bugfix: async chat, blocked chats were not logged
 
 2026-12-31
 -------------------
