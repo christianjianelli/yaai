@@ -21,6 +21,7 @@ Legend
 * Bugfix: async chat, blocked chats were not logged
 * Bugfix: async tasks, the status of a cancelled task was not set to cancelled
 * Bugfix: async tasks, cancelling a task that was no longer running blocked the chat
+! REST services: chats, async tasks, logs and approvals of other users are no longer returned
 
 2026-12-31
 -------------------
