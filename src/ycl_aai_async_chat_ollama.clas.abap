@@ -130,6 +130,7 @@ CLASS ycl_aai_async_chat_ollama IMPLEMENTATION.
           i_o_agent       = lo_agent
         IMPORTING
           e_response      = r_response
+          e_failed        = DATA(l_failed)
       ).
 
       lo_log->add( VALUE #( number = '004' type = 'S' ) ).
@@ -159,14 +160,27 @@ CLASS ycl_aai_async_chat_ollama IMPLEMENTATION.
 
       lo_aai_ollama->chat(
         EXPORTING
-          i_t_files  = i_t_files
-          i_o_prompt = lo_aai_prompt
-          i_o_agent  = lo_agent
+          i_async_task_id = CONV string( i_task_id )
+          i_t_files       = i_t_files
+          i_o_prompt      = lo_aai_prompt
+          i_o_agent       = lo_agent
         IMPORTING
-          e_response = r_response
+          e_response      = r_response
+          e_failed        = l_failed
       ).
 
       lo_log->add( VALUE #( number = '004' type = 'S' ) ).
+
+    ENDIF.
+
+    "The message failed or there is no answer
+    IF l_failed = abap_true OR r_response IS INITIAL.
+
+      me->_o_async->update_status(
+        EXPORTING
+          i_task_id = i_task_id
+          i_status  = yif_aai_async=>mc_task_failed
+      ).
 
     ENDIF.
 
