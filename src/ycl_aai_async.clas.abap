@@ -26,7 +26,7 @@ ENDCLASS.
 
 
 
-CLASS YCL_AAI_ASYNC IMPLEMENTATION.
+CLASS ycl_aai_async IMPLEMENTATION.
 
 
   METHOD on_end_of_task.
@@ -111,7 +111,7 @@ CLASS YCL_AAI_ASYNC IMPLEMENTATION.
     SELECT id, chat_id, status, username, startdate, starttime
       FROM yaai_async
       WHERE chat_id = @i_chat_id
-      INTO CORRESPONDING FIELDS OF TABLE @r_t_tasks. "#EC CI_NOFIELD
+      INTO CORRESPONDING FIELDS OF TABLE @r_t_tasks.    "#EC CI_NOFIELD
 
   ENDMETHOD.
 
@@ -128,7 +128,8 @@ CLASS YCL_AAI_ASYNC IMPLEMENTATION.
 
   METHOD yif_aai_async~run.
 
-    DATA l_task_id TYPE c LENGTH 32.
+    DATA: l_task_id TYPE c LENGTH 32,
+          l_message TYPE c LENGTH 255.
 
     r_started = abap_false.
 
@@ -139,16 +140,44 @@ CLASS YCL_AAI_ASYNC IMPLEMENTATION.
       CALL FUNCTION 'Y_F_AAI_RUN_ASYNC_TASK' STARTING NEW TASK l_task_id
         CALLING on_end_of_task ON END OF TASK
         EXPORTING
-          i_api      = i_api
-          i_task_id  = i_task_id
-          i_chat_id  = i_chat_id
-          i_api_key  = i_api_key
-          i_message  = i_message
-          i_context  = i_context
-          i_agent_id = i_agent_id
-          i_model    = i_model
-          i_log      = abap_true
-          i_t_files  = i_t_files.
+          i_api                 = i_api
+          i_task_id             = i_task_id
+          i_chat_id             = i_chat_id
+          i_api_key             = i_api_key
+          i_message             = i_message
+          i_context             = i_context
+          i_agent_id            = i_agent_id
+          i_model               = i_model
+          i_log                 = abap_true
+          i_t_files             = i_t_files
+        EXCEPTIONS
+          communication_failure = 1 MESSAGE l_message
+          system_failure        = 2 MESSAGE l_message
+          resource_failure      = 3
+          OTHERS                = 4.
+
+      IF sy-subrc <> 0.
+
+        me->update_status(
+          EXPORTING
+            i_task_id = i_task_id
+            i_status  = yif_aai_async=>mc_task_failed
+        ).
+
+        IF i_log = abap_true.
+
+          NEW ycl_aai_log( i_chat_id )->add( VALUE #( number = '007'
+                                                      type = 'E'
+                                                      message_v1 = l_message(50)
+                                                      message_v2 = l_message+50(50)
+                                                      message_v3 = l_message+100(50)
+                                                      message_v4 = l_message+150(50) ) ).
+
+        ENDIF.
+
+        RETURN.
+
+      ENDIF.
 
     ELSE.
 
@@ -214,6 +243,7 @@ CLASS YCL_AAI_ASYNC IMPLEMENTATION.
     r_updated = abap_false.
 
     IF i_status = yif_aai_async=>mc_task_finished OR
+       i_status = yif_aai_async=>mc_task_failed OR
        i_status = yif_aai_async=>mc_task_cancelled.
 
       l_enddate = sy-datlo.
