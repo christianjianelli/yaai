@@ -240,29 +240,47 @@ CLASS ycl_aai_rest_async_task IMPLEMENTATION.
 
     IF l_action = 'CANCEL'.
 
-      UPDATE yaai_async
-        SET cancelled = @abap_true
-        WHERE id = @ls_response_update-id.
+      SELECT SINGLE chat_id, status
+        FROM yaai_async
+        WHERE id = @ls_response_update-id
+        INTO @DATA(ls_async).
 
-      IF sy-subrc = 0.
+      IF sy-subrc <> 0.
 
-        ls_response_update-updated = abap_true.
+        ls_response_update-error = |Async Task { ls_response_update-id } does not exist.|.
 
-        SELECT SINGLE chat_id FROM yaai_async
-          WHERE id = @ls_response_update-id
-          INTO @DATA(l_chat_id).
+      ELSEIF ls_async-status <> yif_aai_async=>mc_task_created AND
+             ls_async-status <> yif_aai_async=>mc_task_running.
 
-        IF sy-subrc = 0.
-
-          NEW ycl_aai_db(
-            i_api = space
-            i_id = l_chat_id
-          )->block_chat( ).
-
-        ENDIF.
+        ls_response_update-error = |Async Task { ls_response_update-id } is not running.|.
 
       ELSE.
-        ls_response_update-error = |Async Task { ls_response_update-id } does not exist.|.
+
+        "Stops the chat. It can be released in the chat list
+        NEW ycl_aai_db(
+          i_api = space
+          i_id = ls_async-chat_id
+        )->block_chat(
+          IMPORTING
+            e_blocked = ls_response_update-updated
+        ).
+
+        IF ls_response_update-updated = abap_true.
+
+          UPDATE yaai_async
+            SET cancelled = @abap_true
+            WHERE id = @ls_response_update-id.
+
+          NEW ycl_aai_async( )->update_status(
+            EXPORTING
+              i_task_id = CONV #( ls_response_update-id )
+              i_status  = yif_aai_async=>mc_task_cancelled
+          ).
+
+        ELSE.
+          ls_response_update-error = 'Error while trying to block the chat.'.
+        ENDIF.
+
       ENDIF.
 
     ENDIF.

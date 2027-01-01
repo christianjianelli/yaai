@@ -255,7 +255,8 @@ CLASS ycl_aai_async IMPLEMENTATION.
       SET status = @i_status,
           enddate = @l_enddate,
           endtime = @l_endtime
-      WHERE id = @i_task_id.
+      WHERE id = @i_task_id
+        AND status <> @yif_aai_async=>mc_task_cancelled. "A cancelled task stays cancelled
 
     IF sy-subrc = 0.
 
