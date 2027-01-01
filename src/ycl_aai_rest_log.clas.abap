@@ -59,6 +59,7 @@ CLASS ycl_aai_rest_log IMPLEMENTATION.
         FROM yaai_log
           WHERE id = @l_id
             AND seqno = @l_seqno
+            AND username = @sy-uname
             INTO @DATA(ls_log).
 
       IF sy-subrc = 0.
@@ -117,6 +118,7 @@ CLASS ycl_aai_rest_log IMPLEMENTATION.
               AND log_date IN @lt_rng_log_date
               AND log_time IN @lt_rng_log_time
               AND username IN @lt_rng_username
+              AND username = @sy-uname
               INTO TABLE @DATA(lt_log)
               UP TO 100 ROWS.
 
@@ -128,6 +130,7 @@ CLASS ycl_aai_rest_log IMPLEMENTATION.
               AND log_date IN @lt_rng_log_date
               AND log_time IN @lt_rng_log_time
               AND username IN @lt_rng_username
+              AND username = @sy-uname
               INTO TABLE @lt_log.
 
       ENDIF.

@@ -426,6 +426,7 @@ CLASS ycl_aai_rest_chat IMPLEMENTATION.
         ON a~id = b~id
         WHERE chat_date IN @lt_rng_chat_date
         AND username IN @lt_rng_username
+        AND username = @sy-uname
         GROUP BY a~id, a~api, a~username, a~chat_date, a~chat_time, a~blocked
         INTO TABLE @DATA(lt_chat)
         UP TO 100 ROWS.
