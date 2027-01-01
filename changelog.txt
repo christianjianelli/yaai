@@ -57,6 +57,8 @@ Legend
 ! The parameter i_append of the tools UPDATE_DOCUMENTATION and UPDATE_PLAN is now mandatory
 * Bugfix: the planning tools caused a short dump when the class was used without an agent
 * Bugfix: the tasks of an agent were not sorted when a task had more than one predecessor
+* Bugfix: prompt templates created from standard texts (SO10), long lines were broken
+* Prompt templates created from standard texts (SO10): new optional parameter e_failed
 * Bugfix: OpenAI audio transcription, errors were ignored and the caller got an empty text
 ! OpenAI audio transcription: the model and the file type (MIME type) are now mandatory parameters
 
