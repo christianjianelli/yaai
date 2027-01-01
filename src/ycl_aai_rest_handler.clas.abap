@@ -153,6 +153,30 @@ CLASS ycl_aai_rest_handler IMPLEMENTATION.
 
       ENDIF.
 
+    ELSE.
+
+      " Authorization check for all other resources
+      """""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""
+      " 01 - Create, 02 - Change (including delete), 03 - Display
+      DATA(l_rest_activity) = COND activ_auth( WHEN l_method = 'POST' THEN '01'
+                                               WHEN l_method = 'GET'  THEN '03'
+                                               ELSE '02' ).
+
+      AUTHORITY-CHECK OBJECT 'YAAI_REST'
+        ID 'ACTVT' FIELD l_rest_activity.
+
+      IF sy-subrc <> 0.
+
+        server->response->set_status(
+          EXPORTING
+            code   = 403
+            reason = |No authorization for the ABAP AI tools REST services (object YAAI_REST, activity { l_rest_activity })|
+        ).
+
+        RETURN.
+
+      ENDIF.
+
     ENDIF.
 
     " Call Handler
