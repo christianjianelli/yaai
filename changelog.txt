@@ -15,6 +15,8 @@ Legend
 * Bugfix: prompt templates, placeholders inside the inserted values (e.g. in the user message) were also replaced
 * Bugfix: async chat, the client got no error message when the task could not be started
 * Bugfix: async tasks, the end date and time of failed tasks were not stored
+* Bugfix: async chat, the task was finished instead of failed when the API returned an error or there was no answer
+* Bugfix: async chat, Ollama messages with a context were stored without the async task id
 
 2026-12-31
 -------------------
