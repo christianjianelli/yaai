@@ -99,14 +99,9 @@ CLASS ycl_aai_async_chat_openai IMPLEMENTATION.
     ENDIF.
 
     " Connection events handlers
-    SET HANDLER me->on_http_request_send FOR ALL INSTANCES.
-    SET HANDLER me->on_http_response_received FOR ALL INSTANCES.
-    SET HANDLER me->on_connection_error FOR ALL INSTANCES.
-
-    " Chat events handlers
-    SET HANDLER me->on_message_send FOR ALL INSTANCES.
-    SET HANDLER me->on_response_received FOR ALL INSTANCES.
-    SET HANDLER me->on_message_failed FOR ALL INSTANCES.
+    SET HANDLER me->on_http_request_send FOR lo_aai_conn.
+    SET HANDLER me->on_http_response_received FOR lo_aai_conn.
+    SET HANDLER me->on_connection_error FOR lo_aai_conn.
 
     " Function Calling events handlers
     SET HANDLER me->on_tool_call FOR ALL INSTANCES.
@@ -118,6 +113,12 @@ CLASS ycl_aai_async_chat_openai IMPLEMENTATION.
                                               i_o_connection = lo_aai_conn
                                               i_o_persistence = lo_aai_db
                                               i_o_agent = lo_agent ).
+
+    " Chat events handlers
+    SET HANDLER me->on_message_send FOR lo_aai_openai.
+    SET HANDLER me->on_response_received FOR lo_aai_openai.
+    SET HANDLER me->on_message_failed FOR lo_aai_openai.
+    SET HANDLER me->on_chat_is_blocked FOR lo_aai_openai.
 
     IF i_api IS NOT INITIAL AND i_api <> yif_aai_const=>c_openai.
       lo_aai_openai->use_completions( abap_true ).
