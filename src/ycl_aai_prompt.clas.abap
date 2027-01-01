@@ -101,9 +101,24 @@ CLASS YCL_aai_PROMPT IMPLEMENTATION.
         RETURN.
     ENDTRY.
 
-    DATA(l_template_text) = i_o_template->get_template_text( ).
+    TYPES: BEGIN OF ty_value_s,
+             placeholder TYPE string,
+             value       TYPE string,
+           END OF ty_value_s.
+
+    DATA lt_values TYPE STANDARD TABLE OF ty_value_s WITH EMPTY KEY.
 
     LOOP AT lo_structdescr->components ASSIGNING FIELD-SYMBOL(<ls_component>).
+
+      "Tables, structures and references cannot be inserted into a text
+      CASE <ls_component>-type_kind.
+        WHEN cl_abap_typedescr=>typekind_table
+          OR cl_abap_typedescr=>typekind_struct1
+          OR cl_abap_typedescr=>typekind_struct2
+          OR cl_abap_typedescr=>typekind_oref
+          OR cl_abap_typedescr=>typekind_dref.
+          CONTINUE.
+      ENDCASE.
 
       ASSIGN COMPONENT <ls_component>-name OF STRUCTURE i_s_params TO FIELD-SYMBOL(<l_component>).
 
@@ -111,13 +126,40 @@ CLASS YCL_aai_PROMPT IMPLEMENTATION.
         CONTINUE.
       ENDIF.
 
-      DATA(l_placeholder) = condense( me->m_placeholder_begin && <ls_component>-name && me->m_placeholder_end ).
-
-      REPLACE ALL OCCURRENCES OF l_placeholder IN l_template_text WITH <l_component>.
+      APPEND VALUE #( placeholder = condense( me->m_placeholder_begin && <ls_component>-name && me->m_placeholder_end )
+                      value       = |{ <l_component> }| ) TO lt_values.
 
     ENDLOOP.
 
-    r_prompt = l_template_text.
+    DATA(l_rest) = i_o_template->get_template_text( ).
+
+    "The inserted values are not searched for placeholders
+    DO.
+
+      DATA(l_next_offset) = -1.
+
+      LOOP AT lt_values ASSIGNING FIELD-SYMBOL(<ls_value>).
+
+        FIND FIRST OCCURRENCE OF <ls_value>-placeholder IN l_rest MATCH OFFSET DATA(l_offset).
+
+        IF sy-subrc = 0 AND ( l_next_offset < 0 OR l_offset < l_next_offset ).
+          l_next_offset = l_offset.
+          ASSIGN <ls_value> TO FIELD-SYMBOL(<ls_next>).
+        ENDIF.
+
+      ENDLOOP.
+
+      IF l_next_offset < 0.
+        EXIT.
+      ENDIF.
+
+      r_prompt = r_prompt && substring( val = l_rest len = l_next_offset ) && <ls_next>-value.
+
+      l_rest = substring( val = l_rest off = l_next_offset + strlen( <ls_next>-placeholder ) ).
+
+    ENDDO.
+
+    r_prompt = r_prompt && l_rest.
 
   ENDMETHOD.
 
