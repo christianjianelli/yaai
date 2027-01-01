@@ -50,6 +50,10 @@ CLASS ycl_aai_rest_approval IMPLEMENTATION.
     SELECT id, class_name, method_name, scope, approved, approved_at, used, used_at
       FROM yaai_approval
      WHERE id = @l_id
+       AND EXISTS ( SELECT id
+                      FROM yaai_chat
+                     WHERE id = yaai_approval~id
+                       AND username = @sy-uname )
       INTO TABLE @DATA(lt_approvals).
 
     lt_approvals_response = CORRESPONDING #( lt_approvals ).

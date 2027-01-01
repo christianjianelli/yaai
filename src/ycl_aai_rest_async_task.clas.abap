@@ -70,6 +70,7 @@ CLASS ycl_aai_rest_async_task IMPLEMENTATION.
             enddate AS end_date, endtime AS end_time, response, cancelled
         FROM yaai_async
        WHERE id = @l_id
+         AND username = @sy-uname
         INTO @DATA(ls_async).
 
       ls_response_read-task = CORRESPONDING #( ls_async ).
@@ -99,6 +100,7 @@ CLASS ycl_aai_rest_async_task IMPLEMENTATION.
       FROM yaai_async
         WHERE startdate IN @lt_rng_date
           AND username IN @lt_rng_username
+          AND username = @sy-uname
           INTO TABLE @DATA(lt_async)
           UP TO 100 ROWS.                               "#EC CI_NOFIELD
 
