@@ -5,6 +5,7 @@ CLASS ycl_aai_prompt_template DEFINITION
   PUBLIC SECTION.
 
     INTERFACES yif_aai_prompt_template.
+
     ALIASES m_template_id FOR yif_aai_prompt_template~m_template_id.
     ALIASES m_template_text FOR yif_aai_prompt_template~m_template_text.
     ALIASES set_template_text FOR yif_aai_prompt_template~set_template_text.
@@ -48,6 +49,8 @@ CLASS ycl_aai_prompt_template IMPLEMENTATION.
           l_name          TYPE thead-tdname,
           l_template_text TYPE string.
 
+    CLEAR e_failed.
+
     l_name = i_standart_text_name.
 
     CALL FUNCTION 'READ_TEXT'
@@ -69,16 +72,36 @@ CLASS ycl_aai_prompt_template IMPLEMENTATION.
         OTHERS                  = 8.
 
     IF sy-subrc <> 0.
-
-      "TODO: log
-
+      e_failed = abap_true.
     ENDIF.
 
     LOOP AT tl_lines ASSIGNING FIELD-SYMBOL(<ls_line>).
 
-      l_template_text = COND #( WHEN l_template_text IS INITIAL
-                                THEN <ls_line>-tdline
-                                ELSE |{ l_template_text } \n { <ls_line>-tdline }| ).
+      "Ignore comment lines
+      IF <ls_line>-tdformat = '/*'.
+        CONTINUE.
+      ENDIF.
+
+      IF l_template_text IS INITIAL.
+        l_template_text = <ls_line>-tdline.
+        CONTINUE.
+      ENDIF.
+
+      CASE <ls_line>-tdformat.
+
+        WHEN '='. "Continues the previous line without a space
+
+          l_template_text = |{ l_template_text }{ <ls_line>-tdline }|.
+
+        WHEN space. "Continues the previous line after a space
+
+          l_template_text = |{ l_template_text } { <ls_line>-tdline }|.
+
+        WHEN OTHERS. "New line
+
+          l_template_text = |{ l_template_text }{ cl_abap_char_utilities=>newline }{ <ls_line>-tdline }|.
+
+      ENDCASE.
 
     ENDLOOP.
 

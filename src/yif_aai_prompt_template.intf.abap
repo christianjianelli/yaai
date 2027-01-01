@@ -14,6 +14,8 @@ INTERFACE yif_aai_prompt_template
   CLASS-METHODS create_from_standart_text
     IMPORTING
               i_standart_text_name         TYPE clike
+    EXPORTING
+              e_failed                     TYPE abap_bool
     RETURNING VALUE(r_prompt_template_ref) TYPE REF TO yif_aai_prompt_template.
 
 ENDINTERFACE.
