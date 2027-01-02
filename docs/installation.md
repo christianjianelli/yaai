@@ -46,6 +46,15 @@ The REST services (`/sap/yaai/`), which are used by the Cockpit and by web appli
 
 Users who chat through the REST services need all three activities. These activities also allow changes to the configuration, such as agents, tools and APIs.
 
-Chats, async tasks, logs and approvals are restricted to the user's own data.
-
 The MCP services require the authorization object `YAAI_MCP` instead.
+
+### Chats, async tasks and logs of other users
+By default, the lists of chats, async tasks and logs contain only the user's own data. To see the data of another user, the username must be informed in the filter. Without further configuration, every user with activity 03 can do this, and can also open a single chat (including its tool approvals), async task or log message of another user by its ID.
+
+Optionally, this access can be controlled with your own authorization object:
+
+1. Create an authorization object with the fields `USER` and `ACTVT` (transaction SU21).
+2. Create the parameter `YAAI_CHAT_AUTH_OBJ` (type `P`) in transaction STVARV, with the name of the authorization object as value.
+3. Assign the authorization with activity 03 and, in the field `USER`, the users whose data can be displayed (`*` for all users).
+
+Users can always see their own data, even without this authorization. Chats can only be blocked, released or deleted, and tasks cancelled, by their own user.

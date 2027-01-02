@@ -8,6 +8,13 @@ Legend
 + : added
 - : removed
 
+2027-01-02
+-------------------
+! REST services: chats, async tasks and logs of another user are returned again, in the lists only when the username is informed
+! REST services: approvals of another user's chat are returned again
++ REST services: the access to the data of other users can be restricted with an own authorization object (TVARVC parameter YAAI_CHAT_AUTH_OBJ)
+! REST service stats: the chats of all users are counted
+
 2027-01-01
 -------------------
 * Bugfix: prompt templates created from standard texts (SO10), long lines were broken
@@ -21,8 +28,11 @@ Legend
 * Bugfix: async chat, blocked chats were not logged
 * Bugfix: async tasks, the status of a cancelled task was not set to cancelled
 * Bugfix: async tasks, cancelling a task that was no longer running blocked the chat
+* Bugfix: REST service log, reading a single message returned an empty list
+* Bugfix: REST service log, the time filter was applied to every day of the date range or ignored
 ! REST services: chats, async tasks, logs and approvals of other users are no longer returned
 ! REST services: all services, except the MCP ones, require the new authorization object YAAI_REST
+! REST service log: without a date, the latest 100 messages are returned
 
 2026-12-31
 -------------------
