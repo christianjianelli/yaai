@@ -56,22 +56,58 @@ CLASS ycl_aai_rest_async_task IMPLEMENTATION.
     DATA: ls_response_read  TYPE ty_response_read_s,
           ls_response_query TYPE ty_response_query_s.
 
-    DATA l_json TYPE string.
+    DATA: l_json     TYPE string,
+          l_username TYPE syst-uname,
+          l_object   TYPE ust12-objct,
+          l_field1   TYPE ust12-field VALUE 'USER' ##NO_TEXT,
+          l_field2   TYPE ust12-field VALUE 'ACTVT' ##NO_TEXT.
 
     DATA(l_id) = to_upper( i_o_request->get_form_field( name = 'id' ) ).
     DATA(l_datefrom) = i_o_request->get_form_field( name = 'datefrom' ).
     DATA(l_dateto) = i_o_request->get_form_field( name = 'dateto' ).
-    DATA(l_username) = i_o_request->get_form_field( name = 'username' ).
+
+    l_username = to_upper( condense( i_o_request->get_form_field( name = 'username' ) ) ).
+
+    SELECT SINGLE low
+      FROM tvarvc
+      WHERE name = @yif_aai_const=>c_chat_auth_obj_param
+        AND type = 'P'
+        AND numb = '0000'
+       INTO @l_object.
 
     IF l_id IS NOT INITIAL.
 
       SELECT SINGLE id, chat_id, name, status, username,
-            startdate AS start_date, starttime AS start_time,
-            enddate AS end_date, endtime AS end_time, response, cancelled
+                    startdate AS start_date, starttime AS start_time,
+                    enddate AS end_date, endtime AS end_time, response, cancelled
         FROM yaai_async
        WHERE id = @l_id
-         AND username = @sy-uname
         INTO @DATA(ls_async).
+
+      DATA(l_allowed) = xsdbool( sy-subrc = 0 ).
+
+      IF l_allowed = abap_true AND ls_async-username <> sy-uname AND l_object IS NOT INITIAL.
+
+        AUTHORITY-CHECK OBJECT l_object
+          ID l_field1  FIELD ls_async-username
+          ID l_field2  FIELD '03'.
+
+        l_allowed = xsdbool( sy-subrc = 0 ).
+
+      ENDIF.
+
+      IF l_allowed = abap_false.
+
+        "Task not found or no authorization for the tasks of its owner
+        i_o_response->set_status(
+          EXPORTING
+            code = 401
+            reason = 'Unauthorized'
+        ).
+
+        RETURN.
+
+      ENDIF.
 
       ls_response_read-task = CORRESPONDING #( ls_async ).
 
@@ -84,8 +120,24 @@ CLASS ycl_aai_rest_async_task IMPLEMENTATION.
 
     ELSE.
 
+      lt_rng_username = VALUE #( ( sign = 'I' option = 'EQ' low = sy-uname ) ).
+
       IF l_username IS NOT INITIAL.
-        lt_rng_username = VALUE #( ( sign = 'I' option = 'EQ' low = l_username ) ).
+
+        IF l_object IS NOT INITIAL.
+
+          AUTHORITY-CHECK OBJECT l_object
+            ID l_field1  FIELD l_username
+            ID l_field2  FIELD '03'.
+
+          IF sy-subrc = 0.
+            lt_rng_username = VALUE #( ( sign = 'I' option = 'EQ' low = l_username ) ).
+          ENDIF.
+
+        ELSE.
+          lt_rng_username = VALUE #( ( sign = 'I' option = 'EQ' low = l_username ) ).
+        ENDIF.
+
       ENDIF.
 
       IF l_datefrom IS NOT INITIAL AND l_dateto IS NOT INITIAL.
@@ -100,100 +152,12 @@ CLASS ycl_aai_rest_async_task IMPLEMENTATION.
       FROM yaai_async
         WHERE startdate IN @lt_rng_date
           AND username IN @lt_rng_username
-          AND username = @sy-uname
           INTO TABLE @DATA(lt_async)
           UP TO 100 ROWS.                               "#EC CI_NOFIELD
 
-      LOOP AT lt_async ASSIGNING FIELD-SYMBOL(<ls_async>).
-
-*        TRY.
-*
-*            DATA(lo_process_monitor) = cl_bgmc_process_factory=>create_monitor_from_string( <ls_async>-monitor ).
-*
-*            DATA(l_state) = lo_process_monitor->get_state( ).
-*
-*            "States of a background process:
-*
-*            "  The state is unknown.
-*            "  Can e.g. happen if the monitored process is too old and the logs have been cleaned up.
-*            "  unknown    VALUE IS INITIAL
-*
-*            "  An application or runtime error has occurred.
-*            "  erroneous  VALUE 1
-*
-*            "  The process has not been started.
-*            "  new        VALUE 2
-*
-*            "  The process is running.
-*            "  running    VALUE 3
-*
-*            "  The process has been executed successfully.
-*            "  successful VALUE 4
-*
-*            CASE l_state.
-*
-*              WHEN if_bgmc_process_monitor=>gcs_state-unknown.
-*
-*                IF <ls_async>-status <> yif_aai_async=>mc_task_unknown.
-*
-*                  <ls_async>-status = yif_aai_async=>mc_task_unknown.
-*
-*                  UPDATE yaai_async SET status = @<ls_async>-status
-*                    WHERE id = @<ls_async>-id.
-*
-*                ENDIF.
-*
-*              WHEN if_bgmc_process_monitor=>gcs_state-new.
-*
-*                IF <ls_async>-status <> yif_aai_async=>mc_task_created.
-*
-*                  <ls_async>-status = yif_aai_async=>mc_task_created.
-*
-*                  UPDATE yaai_async SET status = @<ls_async>-status
-*                    WHERE id = @<ls_async>-id.
-*
-*                ENDIF.
-*
-*              WHEN if_bgmc_process_monitor=>gcs_state-running.
-*
-*                IF <ls_async>-status <> yif_aai_async=>mc_task_running.
-*
-*                  <ls_async>-status = yif_aai_async=>mc_task_running.
-*
-*                  UPDATE yaai_async SET status = @<ls_async>-status
-*                    WHERE id = @<ls_async>-id.
-*
-*                ENDIF.
-*
-*              WHEN if_bgmc_process_monitor=>gcs_state-successful.
-*
-*                IF <ls_async>-status <> yif_aai_async=>mc_task_finished.
-*
-*                  <ls_async>-status = yif_aai_async=>mc_task_finished.
-*
-*                  UPDATE yaai_async SET status = @<ls_async>-status
-*                    WHERE id = @<ls_async>-id.
-*
-*                ENDIF.
-*
-*              WHEN if_bgmc_process_monitor=>gcs_state-erroneous.
-*
-*                IF <ls_async>-status <> yif_aai_async=>mc_task_failed.
-*
-*                  <ls_async>-status = yif_aai_async=>mc_task_failed.
-*
-*                  UPDATE yaai_async SET status = @<ls_async>-status
-*                    WHERE id = @<ls_async>-id.
-*
-*                ENDIF.
-*
-*            ENDCASE.
-*
-*          CATCH cx_bgmc ##NO_HANDLER.
-*            EXIT.
-*        ENDTRY.
-
-      ENDLOOP.
+      IF l_username IS NOT INITIAL.
+        DELETE lt_async WHERE username <> l_username.
+      ENDIF.
 
       ls_response_query-tasks = CORRESPONDING #( lt_async ).
 

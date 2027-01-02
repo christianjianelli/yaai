@@ -156,6 +156,7 @@ CLASS ycl_aai_rest_chat IMPLEMENTATION.
           l_json           TYPE string,
           l_chat_id        TYPE yaai_chat-id,
           l_bin_data       TYPE xstring,
+          l_username       TYPE syst-uname,
           l_object         TYPE ust12-objct,
           l_field1         TYPE ust12-field VALUE 'USER' ##NO_TEXT,
           l_field2         TYPE ust12-field VALUE 'ACTVT' ##NO_TEXT.
@@ -175,42 +176,37 @@ CLASS ycl_aai_rest_chat IMPLEMENTATION.
 
     ENDIF.
 
+    SELECT SINGLE low
+      FROM tvarvc
+      WHERE name = @yif_aai_const=>c_chat_auth_obj_param
+        AND type = 'P'
+        AND numb = '0000'
+       INTO @l_object.
+
     l_chat_id = l_id.
 
     IF l_chat_id IS NOT INITIAL. " Read
 
-      lt_rng_username = VALUE #( ( sign = 'I' option = 'EQ' low = sy-uname ) ).
-
-      SELECT SINGLE low
-        FROM tvarvc
-        WHERE name = @yif_aai_const=>c_chat_auth_obj_param
-          AND type = 'P'
-          AND numb = '0000'
-        INTO @DATA(l_authorization_object_name).
-
-      IF l_authorization_object_name IS NOT INITIAL.
-
-        l_object = l_authorization_object_name.
-
-        AUTHORITY-CHECK OBJECT l_object
-          ID l_field1  FIELD sy-uname
-          ID l_field2  FIELD '03'.
-
-        IF sy-subrc = 0.
-          FREE lt_rng_username.
-        ENDIF.
-
-      ENDIF.
-
       SELECT SINGLE id, api, username, chat_date, chat_time, blocked
         FROM yaai_chat
         WHERE id = @l_chat_id
-          AND username IN @lt_rng_username
         INTO @DATA(ls_chat).
 
-      IF sy-subrc <> 0.
+      DATA(l_allowed) = xsdbool( sy-subrc = 0 ).
 
-        "Chat not found or it belongs to another user
+      IF l_allowed = abap_true AND ls_chat-username <> sy-uname AND l_object IS NOT INITIAL.
+
+        AUTHORITY-CHECK OBJECT l_object
+          ID l_field1  FIELD ls_chat-username
+          ID l_field2  FIELD '03'.
+
+        l_allowed = xsdbool( sy-subrc = 0 ).
+
+      ENDIF.
+
+      IF l_allowed = abap_false.
+
+        "Chat not found or no authorization for the chats of its owner
         i_o_response->set_status(
           EXPORTING
             code = 401
@@ -408,7 +404,8 @@ CLASS ycl_aai_rest_chat IMPLEMENTATION.
 
       DATA(l_datefrom) = i_o_request->get_form_field( name = 'datefrom' ).
       DATA(l_dateto) = i_o_request->get_form_field( name = 'dateto' ).
-      DATA(l_username) = i_o_request->get_form_field( name = 'username' ).
+
+      l_username = to_upper( condense( i_o_request->get_form_field( name = 'username' ) ) ).
 
       IF l_datefrom IS NOT INITIAL AND l_dateto IS NOT INITIAL.
         lt_rng_chat_date = VALUE #( ( sign = 'I' option = 'BT' low = l_datefrom high = l_dateto ) ).
@@ -416,8 +413,24 @@ CLASS ycl_aai_rest_chat IMPLEMENTATION.
         lt_rng_chat_date = VALUE #( ( sign = 'I' option = 'EQ' low = l_datefrom ) ).
       ENDIF.
 
+      lt_rng_username = VALUE #( ( sign = 'I' option = 'EQ' low = sy-uname ) ).
+
       IF l_username IS NOT INITIAL.
-        lt_rng_username = VALUE #( ( sign = 'I' option = 'EQ' low = l_username ) ).
+
+        IF l_object IS NOT INITIAL.
+
+          AUTHORITY-CHECK OBJECT l_object
+            ID l_field1  FIELD l_username
+            ID l_field2  FIELD '03'.
+
+          IF sy-subrc = 0.
+            lt_rng_username = VALUE #( ( sign = 'I' option = 'EQ' low = l_username ) ).
+          ENDIF.
+
+        ELSE.
+          lt_rng_username = VALUE #( ( sign = 'I' option = 'EQ' low = l_username ) ).
+        ENDIF.
+
       ENDIF.
 
       SELECT a~id, a~api, a~username, a~chat_date, a~chat_time, a~blocked, MAX( b~seqno ) AS max_seq_no, SUM( b~tokens ) AS tokens
@@ -426,14 +439,15 @@ CLASS ycl_aai_rest_chat IMPLEMENTATION.
         ON a~id = b~id
         WHERE chat_date IN @lt_rng_chat_date
         AND username IN @lt_rng_username
-        AND username = @sy-uname
         GROUP BY a~id, a~api, a~username, a~chat_date, a~chat_time, a~blocked
         INTO TABLE @DATA(lt_chat)
         UP TO 100 ROWS.
 
-      IF sy-subrc = 0.
-        ls_response_query-chats = CORRESPONDING #( lt_chat ).
+      IF l_username IS NOT INITIAL.
+        DELETE lt_chat WHERE username <> l_username.
       ENDIF.
+
+      ls_response_query-chats = CORRESPONDING #( lt_chat ).
 
       l_json = /ui2/cl_json=>serialize(
         EXPORTING

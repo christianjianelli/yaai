@@ -45,16 +45,50 @@ CLASS ycl_aai_rest_approval IMPLEMENTATION.
 
     DATA lt_approvals_response TYPE ty_approvals_t.
 
+    DATA: l_object TYPE ust12-objct,
+          l_field1 TYPE ust12-field VALUE 'USER' ##NO_TEXT,
+          l_field2 TYPE ust12-field VALUE 'ACTVT' ##NO_TEXT.
+
     DATA(l_id) = condense( to_upper( i_o_request->get_form_field( name = 'id' ) ) ).
 
-    SELECT id, class_name, method_name, scope, approved, approved_at, used, used_at
-      FROM yaai_approval
-     WHERE id = @l_id
-       AND EXISTS ( SELECT id
-                      FROM yaai_chat
-                     WHERE id = yaai_approval~id
-                       AND username = @sy-uname )
-      INTO TABLE @DATA(lt_approvals).
+    SELECT SINGLE username
+      FROM yaai_chat
+      WHERE id = @l_id
+      INTO @DATA(l_owner).
+
+    DATA(l_allowed) = xsdbool( sy-subrc = 0 ).
+
+    IF l_allowed = abap_true AND l_owner <> sy-uname.
+
+      SELECT SINGLE low
+        FROM tvarvc
+        WHERE name = @yif_aai_const=>c_chat_auth_obj_param
+          AND type = 'P'
+          AND numb = '0000'
+        INTO @l_object.
+
+      IF l_object IS NOT INITIAL.
+
+        AUTHORITY-CHECK OBJECT l_object
+          ID l_field1  FIELD l_owner
+          ID l_field2  FIELD '03'.
+
+        l_allowed = xsdbool( sy-subrc = 0 ).
+
+      ENDIF.
+
+    ENDIF.
+
+    IF l_allowed = abap_true.
+
+      SELECT id, class_name, method_name, scope, approved, approved_at, used, used_at
+        FROM yaai_approval
+        WHERE id = @l_id
+        INTO TABLE @DATA(lt_approvals).
+
+      lt_approvals_response = CORRESPONDING #( lt_approvals ).
+
+    ENDIF.
 
     lt_approvals_response = CORRESPONDING #( lt_approvals ).
 
